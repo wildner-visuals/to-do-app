@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ziele">
+<meta name="theme-color" content="#0b0d1e">
+<title>Ziele</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<style>html,body{touch-action:pan-x pan-y}</style>
+<script src="zoomsperre.js"></script>
+</head>
+<body>
+<div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
+
+<header class="top">
+  <div>
+    <p id="datum" class="eyebrow"></p>
+    <h1>Ziele</h1>
+  </div>
+  <div id="stand" class="stand"></div>
+</header>
+
+<main>
+  <div class="seg" role="tablist" aria-label="Zeitraum">
+    <button data-bereich="tag" class="an" role="tab">Heute</button>
+    <button data-bereich="woche" role="tab">Woche</button>
+    <button data-bereich="monat" role="tab">Monat</button>
+  </div>
+
+  <section class="eingabe">
+    <textarea id="neu" rows="1" placeholder="Ziel eintippen …" aria-label="Neues Ziel"></textarea>
+    <div class="eingabe-knoepfe">
+      <button id="mikro" class="mikro" aria-label="Einsprechen" hidden>🎙️</button>
+      <button id="hinzu" class="cta">Hinzufügen</button>
+    </div>
+  </section>
+  <p class="hint" id="eingabe-hinweis">Mehrere auf einmal: jede Zeile wird ein Ziel. Mit 🎙️ einsprechen, das Ziel landet direkt in der Liste.</p>
+
+  <div id="liste" class="liste"></div>
+  <div id="leer" class="leer" hidden>
+    <p class="leer-emo">✨</p>
+    <p id="leer-text">Noch nichts eingetragen.</p>
+  </div>
+
+  <section id="frueher" class="frueher" hidden>
+    <h2 class="sec" id="frueher-titel">Offen aus früher</h2>
+    <div id="frueher-liste" class="liste"></div>
+  </section>
+
+  <h2 class="sec">Sicherung</h2>
+  <div class="row">
+    <button id="btn-export" class="ghost">⬇︎ Sichern</button>
+    <button id="btn-import" class="ghost">⬆︎ Laden</button>
+    <input id="datei-import" type="file" accept="application/json" hidden>
+  </div>
+  <p class="hint">Alles bleibt auf diesem Gerät. Sichern legt eine Kopie als Datei an.</p>
+</main>
+
+<!-- Neuigkeiten nach einem Update -->
+<div id="news" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="news-titel">
+    <div class="grab"></div>
+    <h2 id="news-titel">✨ Neu bei den Zielen</h2>
+    <ul id="news-liste" class="news"></ul>
+    <button id="btn-news" class="cta">Verstanden</button>
+  </div>
+</div>
+
+<div id="toast" class="toast" hidden></div>
+
+<script src="app.js"></script>
+<script src="hilfe.js" data-app="Ziele" data-accent="#5ef2c2" data-bottom="24" defer></script>
+<script src="push.js" data-app="Ziele" defer></script>
+</body>
+</html>
