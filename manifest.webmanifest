@@ -1,6 +1,6 @@
 {
-  "name": "Ziele",
-  "short_name": "Ziele",
+  "name": "To-Do-App",
+  "short_name": "To-Do",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

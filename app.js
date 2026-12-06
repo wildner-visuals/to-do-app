@@ -1,4 +1,4 @@
-/* Ziele: Ziele für Heute, diese Woche und diesen Monat. Eintippen oder einsprechen.
+/* To-Do-App: Ziele für Heute, diese Woche und diesen Monat. Eintippen oder einsprechen.
    Alle Daten bleiben lokal auf dem Gerät (localStorage). */
 (() => {
   'use strict';

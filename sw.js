@@ -1,11 +1,11 @@
 // Version erhöhen, wenn sich Dateien ändern
-const VERSION = 'ziele-v1';
+const VERSION = 'todo-v1';
 const FILES = ['./', 'hilfe.js', 'index.html', 'style.css', 'app.js', 'zoomsperre.js', 'manifest.webmanifest', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(VERSION).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ziele-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('todo-') && k !== VERSION).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
 });
 // Eigene Dateien: erst aus dem Netz (damit Änderungen sofort ankommen), sonst aus dem Speicher.
 self.addEventListener('fetch', (e) => {
