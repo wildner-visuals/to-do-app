@@ -1,21 +1,40 @@
 /* To-Do-App: Ziele für Heute, diese Woche und diesen Monat. Eintippen oder einsprechen.
+   Heute ist ein Zeitplan: jedes offene Ziel bekommt eine ungefähre Dauer, der Plan startet
+   beim Tagesbeginn (oder jetzt, falls es schon später ist). Erledigtes fällt aus dem Plan,
+   alles danach rückt nach vorn.
    Alle Daten bleiben lokal auf dem Gerät (localStorage). */
 (() => {
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v1';
+  const NEWS_ID = 'ziele-v2';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Ziele für Heute, diese Woche und diesen Monat. Eintippen oder mit dem Mikrofon einsprechen.',
-    'Mehrere auf einmal: Zeilen einfügen, dann Hinzufügen. Jede Zeile wird ein eigenes Ziel.',
-    'Offene Ziele aus früheren Tagen, Wochen oder Monaten tauchen unten auf. Ein Tipp holt sie in den aktuellen Zeitraum.',
+    'Heute hat jetzt einen Zeitplan: Jedes Ziel bekommt eine ungefähre Dauer, der Plan zeigt die Uhrzeiten.',
+    'Dauer wählen oder auf Auto lassen. Auto schlägt je nach Wortlaut etwas vor, z. B. „Mails“ 15 Min.',
+    'Erledigt man etwas früher, rückt der restliche Plan nach vorn. Der Tagesbeginn lässt sich unter dem Plan ändern.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
     woche: { titel: 'Woche', platzhalter: 'Ziel für diese Woche …', leer: 'Diese Woche noch nichts vorgenommen.' },
     monat: { titel: 'Monat', platzhalter: 'Ziel für diesen Monat …', leer: 'Diesen Monat noch nichts vorgenommen.' },
   };
+  const BEGINN_STANDARD = '08:00';
+  const DAUER_WAHL = [15, 30, 45, 60, 90, 120];          // Auswahl bei der Eingabe
+  const DAUER_STUFEN = [5, 10, 15, 20, 30, 45, 60, 90, 120, 180]; // Schritte beim Antippen
+  // Vorschläge: Wortlaut → ungefähre Dauer in Minuten (Standard 30)
+  const VORSCHLAG = [
+    [/mail|nachricht|antwort|anruf|telefon|whatsapp|überweis/i, 15],
+    [/einkauf|einkaufen|besorg|apotheke|paket|post\b/i, 45],
+    [/putz|aufräum|wasch|wäsche|spül|saug|müll/i, 30],
+    [/sport|workout|training|jogg|laufen|yoga|dehn/i, 45],
+    [/koch|essen|mittag|frühstück|abendbrot/i, 45],
+    [/schnitt|render|video|reel|aufnahme|dreh/i, 90],
+    [/foto|shoot|bearbeit|lightroom|sortier/i, 60],
+    [/lern|lesen|übung|hausaufgab|schreib|sol\b/i, 60],
+    [/app|code|programm|entwick|website|bauen/i, 90],
+    [/meeting|besprech|gespräch|treffen/i, 60],
+  ];
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -47,19 +66,46 @@
     return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   }
 
+  /* ---------- Zeit-Hilfen ---------- */
+  // "08:00" → Minuten seit Mitternacht
+  function minuten(hhmm) {
+    const [h, m] = String(hhmm || '').split(':').map(Number);
+    return Number.isFinite(h) && Number.isFinite(m) ? h * 60 + m : 8 * 60;
+  }
+  // Minuten → "09:30"; ab Mitternacht mit Hinweis
+  function fmtUhr(min) {
+    const m = ((min % 1440) + 1440) % 1440;
+    return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${min >= 1440 ? ' (Folgetag)' : ''}`;
+  }
+  // Minuten → "45 Min", "1 Std 30 Min", "2 Std"
+  function fmtDauer(min) {
+    if (min < 60) return `${min} Min`;
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return m ? `${h} Std ${m} Min` : `${h} Std`;
+  }
+  // Vorschlag anhand des Wortlauts
+  function vorschlag(text) {
+    const regel = VORSCHLAG.find(([re]) => re.test(text || ''));
+    return regel ? regel[1] : 30;
+  }
+  // Dauer eines Ziels: eigene Angabe, sonst Vorschlag
+  const dauerVon = (z) => (Number.isFinite(z.dauer) ? z.dauer : vorschlag(z.text));
+
   /* ---------- Daten ---------- */
-  // Form: { ziele: [{ id, text, bereich, periode, erledigt, erstellt }] }
+  // Form: { ziele: [{ id, text, bereich, periode, erledigt, erstellt, dauer? }], beginn: "08:00" }
   function laden() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.ziele)) return d;
+      if (d && Array.isArray(d.ziele)) return { ...d, beginn: d.beginn || BEGINN_STANDARD };
     } catch (e) { /* kaputte Daten: neu anfangen */ }
-    return { ziele: [], v: 1 };
+    return { ziele: [], v: 1, beginn: BEGINN_STANDARD };
   }
   let db = laden();
   const speichern = () => localStorage.setItem(KEY, JSON.stringify(db));
 
   let bereich = 'tag';
+  let dauerWahl = null; // null = Auto (Vorschlag), sonst Minuten
 
   const laufend = (z) => z.bereich === bereich && z.periode === aktuell[bereich]();
   const frueher = (z) => z.bereich === bereich && z.periode < aktuell[bereich]() && !z.erledigt;
@@ -67,8 +113,31 @@
   function hinzufuegen(text, b = bereich) {
     const t = text.trim().slice(0, 200);
     if (!t) return false;
-    db.ziele.push({ id: uid(), text: t, bereich: b, periode: aktuell[b](), erledigt: false, erstellt: Date.now() });
+    const z = { id: uid(), text: t, bereich: b, periode: aktuell[b](), erledigt: false, erstellt: Date.now() };
+    if (b === 'tag') z.dauer = dauerWahl ?? vorschlag(t);
+    db.ziele.push(z);
     return true;
+  }
+
+  /* ---------- Zeitplan (nur Heute) ---------- */
+  // Offene Ziele in Reihenfolge des Eintragens, eins nach dem anderen ab Startzeit.
+  // Startzeit: Tagesbeginn, oder jetzt, wenn es schon später ist.
+  function berechnePlan() {
+    const offen = db.ziele
+      .filter((z) => laufend(z) && !z.erledigt)
+      .sort((a, b) => a.erstellt - b.erstellt);
+    const jetzt = new Date();
+    const nun = jetzt.getHours() * 60 + jetzt.getMinutes();
+    let start = minuten(db.beginn);
+    if (nun > start) start = Math.ceil(nun / 5) * 5;
+    const zeiten = new Map();
+    let t = start;
+    for (const z of offen) {
+      const d = dauerVon(z);
+      zeiten.set(z.id, { von: t, bis: t + d });
+      t += d;
+    }
+    return { offen, zeiten, start, ende: t };
   }
 
   /* ---------- Anzeige ---------- */
@@ -84,9 +153,23 @@
     const heute = db.ziele.filter(laufend).sort((a, b) => (a.erledigt - b.erledigt) || (a.erstellt - b.erstellt));
     const offen = heute.filter((z) => !z.erledigt).length;
     $('stand').textContent = heute.length ? `${heute.length - offen} von ${heute.length}` : '';
-    $('liste').innerHTML = heute.map((z) => punkt(z)).join('');
+
+    const plan = bereich === 'tag' ? berechnePlan() : null;
+    $('liste').innerHTML = heute.map((z) => punkt(z, false, plan && plan.zeiten.get(z.id))).join('');
     $('leer').hidden = heute.length > 0;
     $('leer-text').textContent = BEREICHE[bereich].leer;
+
+    // Plan-Kopf und Tagesbeginn
+    $('plan').hidden = !plan;
+    if (plan) {
+      if (plan.offen.length) {
+        $('plan-text').textContent = `Plan ab ${fmtUhr(plan.start)} · fertig um ${fmtUhr(plan.ende)} · insgesamt ${fmtDauer(plan.ende - plan.start)}`;
+      } else {
+        $('plan-text').textContent = heute.length ? 'Alles für heute erledigt.' : 'Noch nichts geplant.';
+      }
+      if (document.activeElement !== $('beginn')) $('beginn').value = db.beginn;
+    }
+    renderDauerWahl();
 
     // Offen aus früheren Zeiträumen
     const alt = db.ziele.filter(frueher).sort((a, b) => a.periode.localeCompare(b.periode) || (a.erstellt - b.erstellt));
@@ -95,14 +178,40 @@
     $('frueher-liste').innerHTML = alt.map((z) => punkt(z, true)).join('');
   }
 
-  function punkt(z, alt = false) {
+  function punkt(z, alt = false, zeit = null) {
+    const heuteModus = bereich === 'tag' && !alt;
+    const meta = heuteModus && zeit && !z.erledigt
+      ? `<span class="meta">${fmtUhr(zeit.von)} – ${fmtUhr(zeit.bis)}</span>`
+      : '';
+    const dauerKnopf = heuteModus && !z.erledigt
+      ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${fmtDauer(dauerVon(z))}</button>`
+      : '';
     return `<div class="punkt ${z.erledigt ? 'fertig' : ''} ${alt ? 'alt' : ''}" data-id="${z.id}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}">${z.erledigt ? '✓' : ''}</button>`}
-      <span class="text">${esc(z.text)}</span>
+      <div class="inhalt">
+        <span class="text">${esc(z.text)}</span>${meta}
+      </div>
       ${alt
         ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-        : `<button class="weg" data-act="weg" aria-label="Löschen">✕</button>`}
+        : `${dauerKnopf}<button class="weg" data-act="weg" aria-label="Löschen">✕</button>`}
     </div>`;
+  }
+
+  // Dauer-Auswahl unter der Eingabe (nur Heute)
+  function renderDauerWahl() {
+    const heuteModus = bereich === 'tag';
+    $('dauer-wahl').hidden = !heuteModus;
+    if (!heuteModus) return;
+    const erste = $('neu').value.split('\n')[0] || '';
+    const vor = vorschlag(erste);
+    const optionen = ['auto', ...DAUER_WAHL];
+    $('chips').innerHTML = optionen.map((o) => {
+      const an = o === 'auto' ? dauerWahl === null : dauerWahl === o;
+      return `<button class="chip ${an ? 'an' : ''}" data-d="${o}" aria-pressed="${an}">${o === 'auto' ? 'Auto' : fmtDauer(o)}</button>`;
+    }).join('');
+    $('dauer-hinweis').textContent = dauerWahl === null
+      ? `Auto: ${fmtDauer(vor)}${erste.trim() ? '' : ' (Vorschlag, sobald du etwas schreibst)'}`
+      : `Gewählt: ${fmtDauer(dauerWahl)}`;
   }
 
   /* ---------- Eingabe ---------- */
@@ -117,6 +226,20 @@
     render();
   }
   $('hinzu').addEventListener('click', neuHinzu);
+  $('neu').addEventListener('input', renderDauerWahl);
+
+  $('chips').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-d]');
+    if (!b) return;
+    dauerWahl = b.dataset.d === 'auto' ? null : Number(b.dataset.d);
+    renderDauerWahl();
+  });
+
+  $('beginn').addEventListener('change', (e) => {
+    db.beginn = /^\d{2}:\d{2}$/.test(e.target.value) ? e.target.value : BEGINN_STANDARD;
+    speichern();
+    render();
+  });
 
   /* ---------- Liste: Tippen ---------- */
   function listeKlick(e) {
@@ -132,7 +255,11 @@
       db.ziele = db.ziele.filter((x) => x.id !== id);
     } else if (act === 'holen') {
       z.periode = aktuell[bereich]();
+      z.erstellt = Date.now(); // hinten im heutigen Plan einreihen
       toast('Holt in den aktuellen Zeitraum');
+    } else if (act === 'dauer') {
+      const jetzt = dauerVon(z);
+      z.dauer = DAUER_STUFEN.find((s) => s > jetzt) ?? DAUER_STUFEN[0];
     }
     if (navigator.vibrate && act === 'haken') navigator.vibrate(10);
     speichern();
@@ -193,7 +320,7 @@
         const d = JSON.parse(reader.result);
         if (!d || !Array.isArray(d.ziele)) throw new Error('falsch');
         if (!confirm('Die Ziele auf diesem Gerät werden durch die Datei ersetzt. Weiter?')) return;
-        db = { ziele: d.ziele, v: 1 };
+        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD };
         speichern();
         toast('Geladen');
         render();
@@ -232,10 +359,15 @@
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
-  // Tageswechsel, Wochen- und Monatswechsel (App über Nacht offen): neu zeichnen
-  let letzter = dkey() + wochenKey() + monatKey();
+  // Tages-, Wochen- und Monatswechsel sowie die Uhrzeit (für den Plan, nur Heute): jede Minute prüfen
+  function zustand() {
+    const d = new Date();
+    const uhr = bereich === 'tag' ? `${pad(d.getHours())}:${pad(d.getMinutes())}` : '';
+    return dkey(d) + wochenKey(d) + monatKey(d) + uhr;
+  }
+  let letzter = zustand();
   setInterval(() => {
-    const jetzt = dkey() + wochenKey() + monatKey();
+    const jetzt = zustand();
     if (jetzt !== letzter) { letzter = jetzt; render(); }
   }, 60000);
 })();

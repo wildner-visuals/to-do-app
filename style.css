@@ -76,4 +76,19 @@ main{padding:0 16px}
 
 .toast{position:fixed;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);z-index:60;max-width:90vw;padding:12px 18px;border-radius:999px;background:var(--text);color:#0b0d1e;font-weight:700;box-shadow:0 10px 30px rgba(0,0,0,.4);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
+/* Heute: Dauer-Auswahl und Zeitplan */
+.dauer-wahl{margin:10px 2px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:8px 12px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-family:var(--display);font-weight:700;font-size:14px;white-space:nowrap}
+.chip.an{background:var(--gold);border-color:var(--gold);color:#0b0d1e}
+.dauer-hinweis{margin:2px 4px 0;color:var(--muted);font-size:13px}
+.plan{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 2px 0;padding:12px 14px;border-radius:16px;background:rgba(94,242,194,.08);border:1px solid rgba(94,242,194,.3)}
+.plan-text{margin:0;font-size:15px}
+.beginn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
+.beginn input{padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.punkt .inhalt{flex:1;min-width:0;display:grid;gap:2px}
+.punkt .meta{font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent)}
+.punkt .dauer{flex:none;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

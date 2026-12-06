@@ -40,8 +40,16 @@
       <button id="hinzu" class="cta">Hinzufügen</button>
     </div>
   </section>
+  <section class="dauer-wahl" id="dauer-wahl" hidden>
+    <div class="chips" id="chips" role="group" aria-label="Dauer"></div>
+    <p class="dauer-hinweis" id="dauer-hinweis"></p>
+  </section>
   <p class="hint" id="eingabe-hinweis">Mehrere auf einmal: jede Zeile wird ein Ziel. Mit 🎙️ einsprechen, das Ziel landet direkt in der Liste.</p>
 
+  <section class="plan" id="plan" hidden>
+    <p id="plan-text" class="plan-text"></p>
+    <label class="beginn">Tagesbeginn <input type="time" id="beginn" value="08:00"></label>
+  </section>
   <div id="liste" class="liste"></div>
   <div id="leer" class="leer" hidden>
     <p class="leer-emo">✨</p>
