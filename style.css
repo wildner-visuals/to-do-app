@@ -92,3 +92,4 @@ main{padding:0 16px}
 .punkt .dauer{flex:none;padding:8px 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.punkt .pfeil{width:28px;height:30px;flex:none;border-radius:10px;color:var(--muted);font-size:12px}

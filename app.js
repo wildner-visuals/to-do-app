@@ -7,12 +7,13 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v2';
+  const NEWS_ID = 'ziele-v3';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
     'Heute hat jetzt einen Zeitplan: Jedes Ziel bekommt eine ungefähre Dauer, der Plan zeigt die Uhrzeiten.',
     'Dauer wählen oder auf Auto lassen. Auto schlägt je nach Wortlaut etwas vor, z. B. „Mails“ 15 Min.',
     'Erledigt man etwas früher, rückt der restliche Plan nach vorn. Der Tagesbeginn lässt sich unter dem Plan ändern.',
+    'Die Reihenfolge lässt sich jetzt mit den Pfeilen ▲ ▼ ändern. Der Plan richtet sich danach.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -120,7 +121,7 @@
   }
 
   /* ---------- Zeitplan (nur Heute) ---------- */
-  // Offene Ziele in Reihenfolge des Eintragens, eins nach dem anderen ab Startzeit.
+  // Offene Ziele in Reihenfolge (Pfeile ▲ ▼ ändern sie), eins nach dem anderen ab Startzeit.
   // Startzeit: Tagesbeginn, oder jetzt, wenn es schon später ist.
   function berechnePlan() {
     const offen = db.ziele
@@ -178,8 +179,25 @@
     $('frueher-liste').innerHTML = alt.map((z) => punkt(z, true)).join('');
   }
 
+  // Reihenfolge per Hand: der offene Nachbar tauscht seinen Eintrag-Zeitpunkt (erstellt) mit dem Ziel.
+  function verschiebe(z, richtung) {
+    const offen = db.ziele.filter((x) => laufend(x) && !x.erledigt).sort((a, b) => a.erstellt - b.erstellt);
+    const i = offen.indexOf(z);
+    const j = i + richtung;
+    if (i < 0 || j < 0 || j >= offen.length) return;
+    const a = offen[i];
+    const b = offen[j];
+    const alt = a.erstellt;
+    a.erstellt = b.erstellt;
+    b.erstellt = alt;
+    if (a.erstellt === b.erstellt) a.erstellt = b.erstellt + richtung; // gleiche Zeit: trotzdem umsortieren
+  }
+
   function punkt(z, alt = false, zeit = null) {
     const heuteModus = bereich === 'tag' && !alt;
+    const pfeile = !alt && !z.erledigt
+      ? '<button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button>'
+      : '';
     const meta = heuteModus && zeit && !z.erledigt
       ? `<span class="meta">${fmtUhr(zeit.von)} – ${fmtUhr(zeit.bis)}</span>`
       : '';
@@ -193,7 +211,7 @@
       </div>
       ${alt
         ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-        : `${dauerKnopf}<button class="weg" data-act="weg" aria-label="Löschen">✕</button>`}
+        : `${pfeile}${dauerKnopf}<button class="weg" data-act="weg" aria-label="Löschen">✕</button>`}
     </div>`;
   }
 
@@ -257,7 +275,9 @@
       z.periode = aktuell[bereich]();
       z.erstellt = Date.now(); // hinten im heutigen Plan einreihen
       toast('Holt in den aktuellen Zeitraum');
-    } else if (act === 'dauer') {
+    } else if (act === 'hoch') verschiebe(z, -1);
+    else if (act === 'runter') verschiebe(z, 1);
+    else if (act === 'dauer') {
       const jetzt = dauerVon(z);
       z.dauer = DAUER_STUFEN.find((s) => s > jetzt) ?? DAUER_STUFEN[0];
     }
