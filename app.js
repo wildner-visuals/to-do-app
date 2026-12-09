@@ -7,13 +7,13 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v3';
+  const NEWS_ID = 'ziele-v4';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Heute hat jetzt einen Zeitplan: Jedes Ziel bekommt eine ungefähre Dauer, der Plan zeigt die Uhrzeiten.',
-    'Dauer wählen oder auf Auto lassen. Auto schlägt je nach Wortlaut etwas vor, z. B. „Mails“ 15 Min.',
-    'Erledigt man etwas früher, rückt der restliche Plan nach vorn. Der Tagesbeginn lässt sich unter dem Plan ändern.',
-    'Die Reihenfolge lässt sich jetzt mit den Pfeilen ▲ ▼ ändern. Der Plan richtet sich danach.',
+    'Neu: Ein Ziel antippen, dann lässt es sich direkt im Text ändern. Enter speichert.',
+    'Neu: Der Balken unter den Reitern zeigt, wie viel vom Zeitraum schon erledigt ist.',
+    'Neu: „Erledigte entfernen“ räumt die abgehakten Ziele in einem Schritt auf (mit Rückfrage).',
+    'Dauer wählen oder auf Auto lassen. Der Plan für Heute richtet sich danach.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -154,6 +154,7 @@
     const heute = db.ziele.filter(laufend).sort((a, b) => (a.erledigt - b.erledigt) || (a.erstellt - b.erstellt));
     const offen = heute.filter((z) => !z.erledigt).length;
     $('stand').textContent = heute.length ? `${heute.length - offen} von ${heute.length}` : '';
+    $('fort-bar').style.width = heute.length ? `${Math.round(((heute.length - offen) / heute.length) * 100)}%` : '0%';
 
     const plan = bereich === 'tag' ? berechnePlan() : null;
     $('liste').innerHTML = heute.map((z) => punkt(z, false, plan && plan.zeiten.get(z.id))).join('');
@@ -207,7 +208,7 @@
     return `<div class="punkt ${z.erledigt ? 'fertig' : ''} ${alt ? 'alt' : ''}" data-id="${z.id}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}">${z.erledigt ? '✓' : ''}</button>`}
       <div class="inhalt">
-        <span class="text">${esc(z.text)}</span>${meta}
+        <span class="text" ${alt ? '' : 'data-act="edit" title="Antippen zum Ändern"'}>${esc(z.text)}</span>${meta}
       </div>
       ${alt
         ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
@@ -267,6 +268,18 @@
     const z = db.ziele.find((x) => x.id === id);
     if (!z) return;
     const act = btn.dataset.act;
+    if (act === 'edit') {
+      // Text direkt im Ziel bearbeiten; gespeichert wird beim Verlassen des Feldes
+      if (btn.isContentEditable) return;
+      btn.contentEditable = 'true';
+      btn.focus();
+      const sel = window.getSelection();
+      const r = document.createRange();
+      r.selectNodeContents(btn);
+      sel.removeAllRanges();
+      sel.addRange(r);
+      return;
+    }
     if (act === 'haken') z.erledigt = !z.erledigt;
     else if (act === 'weg') {
       if (!confirm(`„${z.text}“ löschen?`)) return;
@@ -287,6 +300,37 @@
   }
   $('liste').addEventListener('click', listeKlick);
   $('frueher-liste').addEventListener('click', listeKlick);
+
+  // Textbearbeitung: Enter speichert, Verlassen des Feldes speichert ebenfalls; leer bleibt der alte Text
+  $('liste').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.isContentEditable) { e.preventDefault(); e.target.blur(); }
+  });
+  $('liste').addEventListener('focusout', (e) => {
+    const el = e.target;
+    if (!el.isContentEditable) return;
+    el.contentEditable = 'false';
+    const id = el.closest('[data-id]')?.dataset.id;
+    const z = db.ziele.find((x) => x.id === id);
+    const neu = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 200);
+    if (!z) return;
+    if (neu && neu !== z.text) {
+      z.text = neu;
+      speichern();
+      toast('Ziel geändert');
+    }
+    render();
+  });
+
+  // Erledigte aus allen Zeiträumen entfernen
+  $('btn-aufraeumen').addEventListener('click', () => {
+    const n = db.ziele.filter((z) => z.erledigt).length;
+    if (!n) { toast('Nichts Erledigtes zum Entfernen'); return; }
+    if (!confirm(`${n} erledigte ${n === 1 ? 'Ziel' : 'Ziele'} entfernen?`)) return;
+    db.ziele = db.ziele.filter((z) => !z.erledigt);
+    speichern();
+    toast(`${n} entfernt`);
+    render();
+  });
 
   document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
     bereich = b.dataset.bereich;

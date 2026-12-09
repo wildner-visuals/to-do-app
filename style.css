@@ -94,6 +94,15 @@ main{padding:0 16px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .punkt .pfeil{width:28px;height:30px;flex:none;border-radius:10px;color:var(--muted);font-size:12px}
 
+/* Fortschritt unter den Reitern */
+.fort{height:6px;margin:-4px 6px 14px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
+.fort span{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,var(--accent),#38d6ff);box-shadow:0 0 14px rgba(94,242,194,.45);transition:width .5s cubic-bezier(.2,.8,.2,1)}
+
+/* Text eines Ziels bearbeiten */
+.punkt .text[data-act="edit"]{cursor:text;border-radius:6px}
+.punkt .text[contenteditable="true"]{outline:none;background:rgba(94,242,194,.08);box-shadow:0 0 0 2px rgba(94,242,194,.35);padding:2px 4px;margin:-2px -4px}
+.punkt.fertig .text[data-act="edit"]{text-decoration-thickness:1.5px}
+
 /* Feinschliff: sichtbarer Fokus für Tastatur, ruhige Bewegung bei reduzierter Bewegung */
 :focus-visible{outline:2px solid var(--accent,#3b82f6);outline-offset:2px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}

@@ -32,6 +32,7 @@
     <button data-bereich="woche" role="tab">Woche</button>
     <button data-bereich="monat" role="tab">Monat</button>
   </div>
+  <div class="fort" aria-hidden="true"><span id="fort-bar"></span></div>
 
   <section class="eingabe">
     <textarea id="neu" rows="1" placeholder="Ziel eintippen …" aria-label="Neues Ziel"></textarea>
@@ -65,6 +66,7 @@
   <div class="row">
     <button id="btn-export" class="ghost">⬇︎ Sichern</button>
     <button id="btn-import" class="ghost">⬆︎ Laden</button>
+    <button id="btn-aufraeumen" class="ghost">✓ Erledigte entfernen</button>
     <input id="datei-import" type="file" accept="application/json" hidden>
   </div>
   <p class="hint">Alles bleibt auf diesem Gerät. Sichern legt eine Kopie als Datei an.</p>
