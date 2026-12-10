@@ -7,13 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v4';
+  const NEWS_ID = 'ziele-v5';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Ein Ziel antippen, dann lässt es sich direkt im Text ändern. Enter speichert.',
-    'Neu: Der Balken unter den Reitern zeigt, wie viel vom Zeitraum schon erledigt ist.',
-    'Neu: „Erledigte entfernen“ räumt die abgehakten Ziele in einem Schritt auf (mit Rückfrage).',
-    'Dauer wählen oder auf Auto lassen. Der Plan für Heute richtet sich danach.',
+    'Neu: Mehr Platz für den Text. Uhrzeit, Dauer und die Pfeile stehen jetzt in einer Zeile unter dem Ziel.',
+    'Neu: Abhaken mit kleiner Animation, neue Ziele gleiten in die Liste, beim Wechsel von Heute/Woche/Monat blendet die Liste gestaffelt ein.',
+    'Neu: Alle Knöpfe sind mindestens 44 px groß. Strg/⌘ + Enter trägt das Ziel ein.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -117,8 +116,12 @@
     const z = { id: uid(), text: t, bereich: b, periode: aktuell[b](), erledigt: false, erstellt: Date.now() };
     if (b === 'tag') z.dauer = dauerWahl ?? vorschlag(t);
     db.ziele.push(z);
+    neuIds.add(z.id);
     return true;
   }
+  const neuIds = new Set();   // frisch eingetragen: gleiten in die Liste
+  let zuletzt = null;         // gerade abgehakt: kurze Animation
+  let letzterBereich = null;  // Wechsel: Liste blendet gestaffelt ein
 
   /* ---------- Zeitplan (nur Heute) ---------- */
   // Offene Ziele in Reihenfolge (Pfeile ▲ ▼ ändern sie), eins nach dem anderen ab Startzeit.
@@ -154,10 +157,14 @@
     const heute = db.ziele.filter(laufend).sort((a, b) => (a.erledigt - b.erledigt) || (a.erstellt - b.erstellt));
     const offen = heute.filter((z) => !z.erledigt).length;
     $('stand').textContent = heute.length ? `${heute.length - offen} von ${heute.length}` : '';
+    $('stand').classList.toggle('voll', heute.length > 0 && offen === 0);
     $('fort-bar').style.width = heute.length ? `${Math.round(((heute.length - offen) / heute.length) * 100)}%` : '0%';
 
     const plan = bereich === 'tag' ? berechnePlan() : null;
     $('liste').innerHTML = heute.map((z) => punkt(z, false, plan && plan.zeiten.get(z.id))).join('');
+    $('liste').querySelectorAll('.punkt').forEach((el, n) => el.style.setProperty('--i', Math.min(n, 10)));
+    $('liste').classList.toggle('rein', letzterBereich !== bereich);
+    letzterBereich = bereich; neuIds.clear(); zuletzt = null;
     $('leer').hidden = heute.length > 0;
     $('leer-text').textContent = BEREICHE[bereich].leer;
 
@@ -197,7 +204,7 @@
   function punkt(z, alt = false, zeit = null) {
     const heuteModus = bereich === 'tag' && !alt;
     const pfeile = !alt && !z.erledigt
-      ? '<button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button>'
+      ? '<span class="pfeile"><button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button></span>'
       : '';
     const meta = heuteModus && zeit && !z.erledigt
       ? `<span class="meta">${fmtUhr(zeit.von)} – ${fmtUhr(zeit.bis)}</span>`
@@ -205,14 +212,17 @@
     const dauerKnopf = heuteModus && !z.erledigt
       ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${fmtDauer(dauerVon(z))}</button>`
       : '';
-    return `<div class="punkt ${z.erledigt ? 'fertig' : ''} ${alt ? 'alt' : ''}" data-id="${z.id}">
-      ${alt ? '' : `<button class="haken" data-act="haken" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}">${z.erledigt ? '✓' : ''}</button>`}
+    const unter = alt
+      ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
+      : `${meta}${dauerKnopf}${pfeile}`;
+    const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
+    return `<div class="${klassen}" data-id="${z.id}">
+      ${alt ? '' : `<button class="haken" data-act="haken" aria-pressed="${z.erledigt}" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}: ${esc(z.text)}">${z.erledigt ? '✓' : ''}</button>`}
       <div class="inhalt">
-        <span class="text" ${alt ? '' : 'data-act="edit" title="Antippen zum Ändern"'}>${esc(z.text)}</span>${meta}
+        <span class="text" ${alt ? '' : 'data-act="edit" title="Antippen zum Ändern"'}>${esc(z.text)}</span>
+        ${unter ? `<div class="unter">${unter}</div>` : ''}
       </div>
-      ${alt
-        ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-        : `${pfeile}${dauerKnopf}<button class="weg" data-act="weg" aria-label="Löschen">✕</button>`}
+      ${alt ? '' : '<button class="weg" data-act="weg" aria-label="Löschen">✕</button>'}
     </div>`;
   }
 
@@ -246,6 +256,7 @@
   }
   $('hinzu').addEventListener('click', neuHinzu);
   $('neu').addEventListener('input', renderDauerWahl);
+  $('neu').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); neuHinzu(); } });
 
   $('chips').addEventListener('click', (e) => {
     const b = e.target.closest('[data-d]');
@@ -280,13 +291,21 @@
       sel.addRange(r);
       return;
     }
-    if (act === 'haken') z.erledigt = !z.erledigt;
-    else if (act === 'weg') {
+    if (act === 'haken') {
+      z.erledigt = !z.erledigt; zuletzt = z.id;
+      if (z.erledigt && !db.ziele.some((x) => laufend(x) && !x.erledigt)) setTimeout(() => toast('Alles erledigt. Stark!'), 250);
+    } else if (act === 'weg') {
       if (!confirm(`„${z.text}“ löschen?`)) return;
       db.ziele = db.ziele.filter((x) => x.id !== id);
+      speichern();
+      const el = btn.closest('.punkt');
+      el.classList.add('raus');
+      setTimeout(render, 200);
+      return;
     } else if (act === 'holen') {
       z.periode = aktuell[bereich]();
       z.erstellt = Date.now(); // hinten im heutigen Plan einreihen
+      neuIds.add(z.id);
       toast('Holt in den aktuellen Zeitraum');
     } else if (act === 'hoch') verschiebe(z, -1);
     else if (act === 'runter') verschiebe(z, 1);
@@ -401,8 +420,9 @@
     const t = $('toast');
     t.textContent = text;
     t.hidden = false;
+    t.classList.remove('an'); void t.offsetWidth; t.classList.add('an');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.hidden = true; }, 2000);
+    toastTimer = setTimeout(() => { t.classList.remove('an'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, 2000);
   }
 
   /* ---------- Neuigkeiten ---------- */
@@ -413,7 +433,8 @@
   }
   $('btn-news').addEventListener('click', () => {
     localStorage.setItem(NEWS_KEY, NEWS_ID);
-    $('news').hidden = true;
+    $('news').classList.add('zu');
+    setTimeout(() => { $('news').hidden = true; $('news').classList.remove('zu'); }, 200);
   });
 
   /* ---------- Start ---------- */
