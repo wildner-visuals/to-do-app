@@ -32,7 +32,7 @@ input,textarea,select{font:inherit;color:var(--text);font-size:16px}
 .bg span:nth-child(2){background:#ff6fb5;right:-22vmax;top:20vh}
 .bg span:nth-child(3){background:#7aa2ff;left:10vw;bottom:-30vmax}
 
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(28px + env(safe-area-inset-top)) 20px 8px}
+.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(44px + env(safe-area-inset-top)) 20px 8px}
 .stand:empty{display:none}
 .stand{transition:background-color .3s,color .3s}
 .stand.voll{background:var(--accent);color:#0b0d1e;animation:pop .4s var(--ease)}
@@ -118,14 +118,14 @@ main{padding:0 16px}
 .beginn input{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
 .punkt .inhalt{flex:1;min-width:0;display:grid;gap:0}
 .punkt .meta{font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent);margin-right:4px;font-variant-numeric:tabular-nums}
-.punkt .dauer{flex:none;min-height:36px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.punkt .dauer{flex:none;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Pfeile rechts übereinander: große Tippfläche, Karte bleibt flach */
 .punkt .pfeile{display:flex;flex-direction:column;flex:none;align-self:stretch;justify-content:center;gap:2px;padding:2px 0}
 .punkt .pfeil{width:44px;flex:1;min-height:36px;max-height:44px;border-radius:12px;color:var(--muted);font-size:12px}
 .punkt .pfeil:active{background:rgba(255,255,255,.08)}
-.punkt .weg.klein{width:40px;height:36px;margin-left:auto}
+.punkt .weg.klein{width:44px;height:40px;margin-left:auto}
 
 /* Fortschritt unter den Reitern */
 .fort{height:6px;margin:-4px 6px 14px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
@@ -142,3 +142,18 @@ main{padding:0 16px}
 
 /* Push-Knopf aus push.js: nicht schwebend, sondern am Seitenende (verdeckt nichts) */
 body > [data-push-knopf]{position:static!important;display:block;width:fit-content;margin:4px auto 0!important;box-shadow:none!important;min-height:44px}
+
+/* Uhrzeit, Wiederholung und das Fenster dazu */
+.punkt .dauer.uhr{color:var(--muted)}
+.punkt .dauer.uhr.gesetzt{color:var(--accent);border-color:rgba(94,242,194,.4);background:rgba(94,242,194,.1)}
+.routine .r-symbol{width:48px;height:48px;flex:none;display:grid;place-items:center;font-size:18px}
+.einst-text{margin:-4px 0 14px;color:var(--muted);overflow-wrap:anywhere}
+.feld{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:6px 14px;margin-bottom:10px;border-radius:16px;background:rgba(255,255,255,.05);border:1px solid var(--line);font-family:var(--display);font-weight:700}
+.feld input,.feld select{min-height:44px;max-width:62%;padding:6px 10px;border-radius:12px;border:1px solid var(--line);background:var(--raised);color-scheme:dark}
+.beginn input{color-scheme:dark}
+.ghost.breit{width:100%;min-height:48px;margin-top:10px}
+.punkt.alt{padding-left:14px;border-color:rgba(255,200,87,.35)}
+.punkt{box-shadow:inset 0 1px 0 rgba(255,255,255,.05),0 8px 20px -16px #000}
+.punkt.fertig{background:rgba(29,33,67,.5);box-shadow:none}
+.eingabe{box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.eingabe textarea{resize:none}

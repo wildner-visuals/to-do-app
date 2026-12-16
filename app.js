@@ -7,12 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v6';
+  const NEWS_ID = 'ziele-v7';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Kompaktere Karten. Die Pfeile ▲ ▼ stehen rechts übereinander, Löschen ✕ sitzt neben der Dauer.',
-    'Neu: Der Knopf „Erinnerungen aufs Handy“ schwebt nicht mehr über der Liste, er steht unten bei der Sicherung.',
-    'Neu: Hinweis-Fenster und Knöpfe sind im Kontrast verbessert.',
+    'Neu: Wiederkehrende Aufgaben. Auf ⏰ am Ziel tippen und täglich, werktags, wöchentlich oder monatlich wählen.',
+    'Neu: Feste Uhrzeit je Ziel. Der Tagesplan richtet sich danach, und mit einem Tipp steht das Ziel samt Erinnerung im Kalender.',
+    'Neu: Bei offener App meldet sich ein Ziel zur eingestellten Uhrzeit.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -75,7 +75,7 @@
   // Minuten → "09:30"; ab Mitternacht mit Hinweis
   function fmtUhr(min) {
     const m = ((min % 1440) + 1440) % 1440;
-    return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${min >= 1440 ? ' (Folgetag)' : ''}`;
+    return `${pad(Math.floor(m / 60))}:${pad(m % 60)}${min >= 1440 ? ' (morgen)' : ''}`;
   }
   // Minuten → "45 Min", "1 Std 30 Min", "2 Std"
   function fmtDauer(min) {
@@ -97,9 +97,9 @@
   function laden() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.ziele)) return { ...d, beginn: d.beginn || BEGINN_STANDARD };
+      if (d && Array.isArray(d.ziele)) return { ...d, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [] };
     } catch (e) { /* kaputte Daten: neu anfangen */ }
-    return { ziele: [], v: 1, beginn: BEGINN_STANDARD };
+    return { ziele: [], v: 1, beginn: BEGINN_STANDARD, routinen: [] };
   }
   let db = laden();
   const speichern = () => localStorage.setItem(KEY, JSON.stringify(db));
@@ -108,7 +108,7 @@
   let dauerWahl = null; // null = Auto (Vorschlag), sonst Minuten
 
   const laufend = (z) => z.bereich === bereich && z.periode === aktuell[bereich]();
-  const frueher = (z) => z.bereich === bereich && z.periode < aktuell[bereich]() && !z.erledigt;
+  const frueher = (z) => z.bereich === bereich && z.periode < aktuell[bereich]() && !z.erledigt && !z.routine;
 
   function hinzufuegen(text, b = bereich) {
     const t = text.trim().slice(0, 200);
@@ -119,6 +119,44 @@
     neuIds.add(z.id);
     return true;
   }
+
+  /* ---------- Wiederholungen ---------- */
+  // Form: { id, text, bereich, regel, dauer?, uhr?, zuletzt }. „zuletzt“ = Zeitraum, für den schon ein Ziel angelegt wurde.
+  // Verpasste Wiederholungen sammeln sich bewusst nicht unter „Offen aus früher“.
+  const TAGE = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+  const ICAL = ['SU', 'MO', 'TU', 'WE', 'TH', 'FR', 'SA'];
+  function regelText(r) {
+    if (r === 'taeglich') return 'Jeden Tag';
+    if (r === 'werktags') return 'Montag bis Freitag';
+    if (r === 'woche') return 'Jede Woche';
+    if (r === 'monat') return 'Jeden Monat';
+    if (/^wt\d$/.test(r)) return `Jeden ${TAGE[r[2]]}`;
+    if (/^mt\d+$/.test(r)) return `Jeden Monat am ${r.slice(2)}.`;
+    return 'Nicht wiederholen';
+  }
+  function faelligHeute(r, d = new Date()) {
+    if (r === 'werktags') return d.getDay() >= 1 && d.getDay() <= 5;
+    if (/^wt/.test(r)) return d.getDay() === Number(r[2]);
+    if (/^mt/.test(r)) { // der 31. fällt in kurzen Monaten auf den letzten Tag
+      const letzter = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+      return d.getDate() === Math.min(Number(r.slice(2)), letzter);
+    }
+    return true;
+  }
+  function routinenAnlegen() {
+    let neu = false;
+    for (const r of db.routinen) {
+      const p = aktuell[r.bereich]();
+      if (r.zuletzt === p || (r.bereich === 'tag' && !faelligHeute(r.regel))) continue;
+      const z = { id: uid(), text: r.text, bereich: r.bereich, periode: p, erledigt: false, erstellt: Date.now() + db.ziele.length, routine: r.id };
+      if (r.bereich === 'tag') z.dauer = r.dauer ?? vorschlag(r.text);
+      if (r.uhr) z.uhr = r.uhr;
+      db.ziele.push(z);
+      r.zuletzt = p; neu = true;
+    }
+    if (neu) speichern();
+  }
+
   const neuIds = new Set();   // frisch eingetragen: gleiten in die Liste
   let zuletzt = null;         // gerade abgehakt: kurze Animation
   let letzterBereich = null;  // Wechsel: Liste blendet gestaffelt ein
@@ -138,6 +176,7 @@
     let t = start;
     for (const z of offen) {
       const d = dauerVon(z);
+      if (z.uhr && minuten(z.uhr) > t) t = minuten(z.uhr); // feste Uhrzeit: Plan wartet bis dahin
       zeiten.set(z.id, { von: t, bis: t + d });
       t += d;
     }
@@ -146,6 +185,7 @@
 
   /* ---------- Anzeige ---------- */
   function render() {
+    routinenAnlegen();
     document.querySelectorAll('.seg button').forEach((b) => {
       const an = b.dataset.bereich === bereich;
       b.classList.toggle('an', an);
@@ -180,6 +220,13 @@
     }
     renderDauerWahl();
 
+    const rs = db.routinen.filter((r) => r.bereich === bereich);
+    $('routinen').hidden = rs.length === 0;
+    $('routinen-liste').innerHTML = rs.map((r) => `<div class="punkt routine" data-rid="${esc(r.id)}">
+      <span class="r-symbol" aria-hidden="true">🔁</span>
+      <div class="inhalt"><span class="text">${esc(r.text)}</span><div class="unter"><span class="meta">${regelText(r.regel)}${r.uhr ? ` · ${esc(r.uhr)} Uhr` : ''}</span></div></div>
+      <button class="weg" data-rweg aria-label="Wiederholung beenden: ${esc(r.text)}">✕</button></div>`).join('');
+
     // Offen aus früheren Zeiträumen
     const alt = db.ziele.filter(frueher).sort((a, b) => a.periode.localeCompare(b.periode) || (a.erstellt - b.erstellt));
     $('frueher').hidden = alt.length === 0;
@@ -207,14 +254,14 @@
       ? '<div class="pfeile"><button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button></div>'
       : '';
     const meta = heuteModus && zeit && !z.erledigt
-      ? `<span class="meta">${fmtUhr(zeit.von)} – ${fmtUhr(zeit.bis)}</span>`
+      ? `<span class="meta">${fmtUhr(zeit.von % 1440)} – ${fmtUhr(zeit.bis % 1440)}${zeit.von >= 1440 ? ' morgen' : ''}</span>`
       : '';
     const dauerKnopf = heuteModus && !z.erledigt
       ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${fmtDauer(dauerVon(z))}</button>`
       : '';
     const unter = alt
       ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-      : z.erledigt ? '' : `${meta}${dauerKnopf}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
+      : z.erledigt ? '' : `${meta}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button><button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
     const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
     return `<div class="${klassen}" data-id="${z.id}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-pressed="${z.erledigt}" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}: ${esc(z.text)}">${z.erledigt ? '✓' : ''}</button>`}
@@ -291,6 +338,7 @@
       sel.addRange(r);
       return;
     }
+    if (act === 'einst') { einstOeffnen(z); return; }
     if (act === 'haken') {
       z.erledigt = !z.erledigt; zuletzt = z.id;
       if (z.erledigt && !db.ziele.some((x) => laufend(x) && !x.erledigt)) setTimeout(() => toast('Alles erledigt. Stark!'), 250);
@@ -334,11 +382,105 @@
     if (!z) return;
     if (neu && neu !== z.text) {
       z.text = neu;
+      const r = db.routinen.find((x) => x.id === z.routine);
+      if (r) r.text = neu;
       speichern();
       toast('Ziel geändert');
     }
     render();
   });
+
+  /* ---------- Ziel einstellen: Uhrzeit, Wiederholung, Kalender ---------- */
+  let einstZiel = null;
+  function regelWahl(b) {
+    if (b === 'woche') return ['', 'woche'];
+    if (b === 'monat') return ['', 'monat'];
+    return ['', 'taeglich', 'werktags', `wt${new Date().getDay()}`, `mt${new Date().getDate()}`];
+  }
+  function einstOeffnen(z) {
+    einstZiel = z;
+    const r = db.routinen.find((x) => x.id === z.routine);
+    const wahl = regelWahl(z.bereich);
+    if (r && !wahl.includes(r.regel)) wahl.push(r.regel);
+    $('einst-text').textContent = z.text;
+    $('einst-regel').innerHTML = wahl.map((w) => `<option value="${w}">${regelText(w)}</option>`).join('');
+    $('einst-regel').value = r ? r.regel : '';
+    $('einst-uhr').value = z.uhr || '';
+    const nurTag = z.bereich === 'tag';
+    $('einst-uhr-feld').hidden = !nurTag;
+    $('einst-kalender').hidden = !nurTag;
+    $('einst-hinweis').textContent = nurTag ? 'Die sichere Erinnerung läuft über den Kalender, auch wenn die App zu ist.' : 'Das Ziel erscheint in jedem neuen Zeitraum von selbst.';
+    $('einst').hidden = false;
+  }
+  function einstSchliessen() {
+    $('einst').classList.add('zu');
+    setTimeout(() => { $('einst').hidden = true; $('einst').classList.remove('zu'); }, 200);
+  }
+  function einstSpeichern() {
+    const z = einstZiel;
+    const regel = $('einst-regel').value;
+    z.uhr = z.bereich === 'tag' ? $('einst-uhr').value : '';
+    let r = db.routinen.find((x) => x.id === z.routine);
+    if (regel) {
+      if (!r) { r = { id: uid(), bereich: z.bereich }; db.routinen.push(r); }
+      Object.assign(r, { text: z.text, regel, uhr: z.uhr, zuletzt: z.periode });
+      if (z.bereich === 'tag') r.dauer = dauerVon(z);
+      z.routine = r.id;
+    } else if (r) {
+      db.routinen = db.routinen.filter((x) => x !== r);
+      delete z.routine;
+    }
+    speichern(); render();
+  }
+  $('einst-ok').addEventListener('click', () => { einstSpeichern(); einstSchliessen(); toast('Gespeichert'); });
+  $('einst-zu').addEventListener('click', einstSchliessen);
+  $('einst').addEventListener('click', (e) => { if (e.target === $('einst')) einstSchliessen(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('einst').hidden) einstSchliessen(); });
+  $('einst-kalender').addEventListener('click', () => {
+    if (!$('einst-uhr').value) { toast('Bitte zuerst eine Uhrzeit wählen'); $('einst-uhr').focus(); return; }
+    einstSpeichern();
+    const z = einstZiel;
+    const r = db.routinen.find((x) => x.id === z.routine);
+    const start = new Date();
+    start.setHours(0, minuten(z.uhr), 0, 0);
+    if (start < new Date()) start.setDate(start.getDate() + 1); // Uhrzeit heute schon vorbei: ab morgen
+    let regel = '';
+    if (r) {
+      while (!faelligHeute(r.regel, start)) start.setDate(start.getDate() + 1);
+      regel = r.regel === 'taeglich' ? 'FREQ=DAILY' : r.regel === 'werktags' ? 'FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR'
+        : /^wt/.test(r.regel) ? `FREQ=WEEKLY;BYDAY=${ICAL[r.regel[2]]}`
+        : Number(r.regel.slice(2)) > 28 ? 'FREQ=MONTHLY;BYMONTHDAY=28,29,30,31;BYSETPOS=-1' : `FREQ=MONTHLY;BYMONTHDAY=${r.regel.slice(2)}`;
+      if (/^mt(29|30)$/.test(r.regel)) regel = `FREQ=MONTHLY;BYMONTHDAY=${[28, 29, 30].filter((n) => n <= Number(r.regel.slice(2))).join(',')};BYSETPOS=-1`;
+    }
+    window.kalenderTermine([{ titel: z.text, start, minuten: dauerVon(z), alarme: [0], regel }], 'Erinnerung');
+    einstSchliessen();
+  });
+  $('routinen-liste').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-rweg]');
+    if (!b) return;
+    const id = b.closest('[data-rid]').dataset.rid;
+    const r = db.routinen.find((x) => x.id === id);
+    if (!r || !confirm(`„${r.text}“ nicht mehr wiederholen? Das aktuelle Ziel bleibt stehen.`)) return;
+    db.routinen = db.routinen.filter((x) => x.id !== id);
+    db.ziele.forEach((z) => { if (z.routine === id) delete z.routine; });
+    speichern(); render();
+  });
+
+  // Uhrzeit erreicht und App offen: Hinweis in der App, dazu eine Mitteilung, falls erlaubt
+  function erinnern() {
+    const d = new Date();
+    const uhr = `${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    const dran = db.ziele.filter((z) => z.bereich === 'tag' && z.periode === dkey(d) && z.uhr === uhr && !z.erledigt && !z.erinnert);
+    if (!dran.length) return;
+    dran.forEach((z) => { z.erinnert = true; });
+    speichern();
+    const text = dran.map((z) => z.text).join(', ');
+    toast(`⏰ Jetzt dran: ${text}`);
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
+      navigator.serviceWorker.ready.then((reg) => reg.showNotification('Jetzt dran', { body: text, data: { url: location.href } })).catch(() => {});
+    }
+  }
+  setInterval(erinnern, 15000);
 
   // Erledigte aus allen Zeiträumen entfernen
   $('btn-aufraeumen').addEventListener('click', () => {
@@ -403,7 +545,7 @@
         const d = JSON.parse(reader.result);
         if (!d || !Array.isArray(d.ziele)) throw new Error('falsch');
         if (!confirm('Die Ziele auf diesem Gerät werden durch die Datei ersetzt. Weiter?')) return;
-        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD };
+        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [] };
         speichern();
         toast('Geladen');
         render();

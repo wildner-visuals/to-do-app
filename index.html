@@ -62,6 +62,11 @@
     <div id="frueher-liste" class="liste"></div>
   </section>
 
+  <section id="routinen" hidden>
+    <h2 class="sec">Wiederholt sich</h2>
+    <div id="routinen-liste" class="liste"></div>
+  </section>
+
   <h2 class="sec">Sicherung</h2>
   <div class="row">
     <button id="btn-export" class="ghost">⬇︎ Sichern</button>
@@ -71,6 +76,22 @@
   </div>
   <p class="hint">Alles bleibt auf diesem Gerät. Sichern legt eine Kopie als Datei an.</p>
 </main>
+
+<!-- Ziel einstellen: Uhrzeit, Erinnerung, Wiederholung -->
+<div id="einst" class="sheet" hidden>
+  <div class="sheet-card" role="dialog" aria-modal="true" aria-labelledby="einst-titel">
+    <div class="grab"></div>
+    <h2 id="einst-titel">Ziel einstellen</h2>
+    <p id="einst-text" class="einst-text"></p>
+    <label class="feld" id="einst-uhr-feld"><span>Uhrzeit</span><input type="time" id="einst-uhr"></label>
+    <label class="feld"><span>Wiederholen</span>
+      <select id="einst-regel"></select></label>
+    <p class="hint" id="einst-hinweis"></p>
+    <button id="einst-ok" class="cta">Speichern</button>
+    <button id="einst-kalender" class="ghost breit">📅 Mit Erinnerung in den Kalender</button>
+    <button id="einst-zu" class="ghost breit">Abbrechen</button>
+  </div>
+</div>
 
 <!-- Neuigkeiten nach einem Update -->
 <div id="news" class="sheet" hidden>
@@ -84,6 +105,7 @@
 
 <div id="toast" class="toast" hidden></div>
 
+<script src="kalender.js"></script>
 <script src="app.js"></script>
 <script src="hilfe.js" data-app="To-Do-App" data-accent="#5ef2c2" data-bottom="24" defer></script>
 <script src="push.js" data-app="To-Do-App" defer></script>
