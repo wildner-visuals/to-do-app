@@ -7,12 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v5';
+  const NEWS_ID = 'ziele-v6';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Mehr Platz für den Text. Uhrzeit, Dauer und die Pfeile stehen jetzt in einer Zeile unter dem Ziel.',
-    'Neu: Abhaken mit kleiner Animation, neue Ziele gleiten in die Liste, beim Wechsel von Heute/Woche/Monat blendet die Liste gestaffelt ein.',
-    'Neu: Alle Knöpfe sind mindestens 44 px groß. Strg/⌘ + Enter trägt das Ziel ein.',
+    'Neu: Kompaktere Karten. Die Pfeile ▲ ▼ stehen rechts übereinander, Löschen ✕ sitzt neben der Dauer.',
+    'Neu: Der Knopf „Erinnerungen aufs Handy“ schwebt nicht mehr über der Liste, er steht unten bei der Sicherung.',
+    'Neu: Hinweis-Fenster und Knöpfe sind im Kontrast verbessert.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -204,7 +204,7 @@
   function punkt(z, alt = false, zeit = null) {
     const heuteModus = bereich === 'tag' && !alt;
     const pfeile = !alt && !z.erledigt
-      ? '<span class="pfeile"><button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button></span>'
+      ? '<div class="pfeile"><button class="pfeil" data-act="hoch" aria-label="Nach oben">▲</button><button class="pfeil" data-act="runter" aria-label="Nach unten">▼</button></div>'
       : '';
     const meta = heuteModus && zeit && !z.erledigt
       ? `<span class="meta">${fmtUhr(zeit.von)} – ${fmtUhr(zeit.bis)}</span>`
@@ -214,7 +214,7 @@
       : '';
     const unter = alt
       ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-      : `${meta}${dauerKnopf}${pfeile}`;
+      : z.erledigt ? '' : `${meta}${dauerKnopf}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
     const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
     return `<div class="${klassen}" data-id="${z.id}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-pressed="${z.erledigt}" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}: ${esc(z.text)}">${z.erledigt ? '✓' : ''}</button>`}
@@ -222,7 +222,7 @@
         <span class="text" ${alt ? '' : 'data-act="edit" title="Antippen zum Ändern"'}>${esc(z.text)}</span>
         ${unter ? `<div class="unter">${unter}</div>` : ''}
       </div>
-      ${alt ? '' : '<button class="weg" data-act="weg" aria-label="Löschen">✕</button>'}
+      ${alt ? '' : z.erledigt ? '<button class="weg" data-act="weg" aria-label="Löschen">✕</button>' : pfeile}
     </div>`;
   }
 
