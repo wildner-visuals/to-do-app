@@ -38,6 +38,8 @@
 .hh-btn{position:fixed;right:max(14px,env(safe-area-inset-right));top:calc(12px + env(safe-area-inset-top));z-index:45;height:30px;padding:0 12px;border-radius:15px;white-space:nowrap;border:1px solid ${LINE};background:${SURFACE};color:${MUTED};font:600 13px/1 ${FONT};letter-spacing:.02em;opacity:.85;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(0,0,0,.12)}
 .hh-btn::after{content:'';position:absolute;inset:-8px -6px}
 .hh-btn:active{transform:scale(.95)}
+.hh-btn{transition:opacity .2s,transform .2s}
+.hh-btn.hh-weg{opacity:0;pointer-events:none;transform:translateY(-8px)}
 .hh-back{position:fixed;inset:0;z-index:9001;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center}
 .hh-card{box-sizing:border-box;width:100%;max-width:560px;max-height:88vh;overflow:auto;padding:12px 20px calc(20px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:${SURFACE};color:${FG};font:16px/1.45 ${FONT}}
 .hh-grab{width:40px;height:5px;border-radius:3px;background:${LINE};margin:0 auto 14px}
@@ -203,6 +205,10 @@
     knopf.setAttribute('aria-label', 'Support öffnen');
     knopf.addEventListener('click', oeffnen);
     document.body.append(knopf);
+    // Beim Scrollen ausblenden, damit der Knopf nichts überdeckt; ganz oben ist er wieder da
+    const scrollen = () => knopf.classList.toggle('hh-weg', window.scrollY > 30);
+    window.addEventListener('scroll', scrollen, { passive: true });
+    scrollen();
     setTimeout(() => { if (!document.querySelector('.hh-back') && umfrageFaellig()) umfrageOeffnen(); }, 5000);
   }
 

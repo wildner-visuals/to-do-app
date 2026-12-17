@@ -52,10 +52,16 @@
     <label class="beginn">Tagesbeginn <input type="time" id="beginn" value="08:00"></label>
   </section>
   <div id="liste" class="liste"></div>
+  <button id="alle-morgen" class="ghost breit" hidden>Alle offenen auf morgen</button>
   <div id="leer" class="leer" hidden>
     <p class="leer-emo">✨</p>
     <p id="leer-text">Noch nichts eingetragen.</p>
   </div>
+
+  <section id="morgen" hidden>
+    <h2 class="sec" id="morgen-titel">Für morgen geplant</h2>
+    <div id="morgen-liste" class="liste"></div>
+  </section>
 
   <section id="frueher" class="frueher" hidden>
     <h2 class="sec" id="frueher-titel">Offen aus früher</h2>
@@ -66,6 +72,12 @@
     <h2 class="sec">Wiederholt sich</h2>
     <div id="routinen-liste" class="liste"></div>
   </section>
+
+  <h2 class="sec">Einstellung</h2>
+  <label class="schalter">
+    <span><b>Offenes automatisch mitnehmen</b><small>Was du heute nicht schaffst, steht am nächsten Tag von selbst im Plan.</small></span>
+    <input type="checkbox" id="auto-morgen" role="switch">
+  </label>
 
   <h2 class="sec">Sicherung</h2>
   <div class="row">
@@ -103,7 +115,7 @@
   </div>
 </div>
 
-<div id="toast" class="toast" hidden></div>
+<div id="toast" class="toast" role="status" hidden></div>
 
 <script src="kalender.js"></script>
 <script src="app.js"></script>

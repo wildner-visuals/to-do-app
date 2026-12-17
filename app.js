@@ -7,12 +7,13 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v7';
+  const NEWS_ID = 'ziele-v8';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Wiederkehrende Aufgaben. Auf ⏰ am Ziel tippen und täglich, werktags, wöchentlich oder monatlich wählen.',
-    'Neu: Feste Uhrzeit je Ziel. Der Tagesplan richtet sich danach, und mit einem Tipp steht das Ziel samt Erinnerung im Kalender.',
-    'Neu: Bei offener App meldet sich ein Ziel zur eingestellten Uhrzeit.',
+    'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
+    'Neu: „Für morgen geplant“ zeigt alles Verschobene. Ab zwei offenen Zielen geht auch alles auf einmal.',
+    'Neu: Unten unter „Einstellung“ kannst du einschalten, dass Offenes automatisch in den nächsten Tag mitkommt.',
+    'Ruhigere Farben: Blau statt Gelb.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -108,6 +109,7 @@
   let dauerWahl = null; // null = Auto (Vorschlag), sonst Minuten
 
   const laufend = (z) => z.bereich === bereich && z.periode === aktuell[bereich]();
+  const geplant = (z) => z.bereich === 'tag' && z.periode > aktuell.tag();
   const frueher = (z) => z.bereich === bereich && z.periode < aktuell[bereich]() && !z.erledigt && !z.routine;
 
   function hinzufuegen(text, b = bereich) {
@@ -157,6 +159,48 @@
     if (neu) speichern();
   }
 
+  /* ---------- Auf morgen verschieben ---------- */
+  function morgenDatum() { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + 1); return d; }
+  // Wiederholt sich das Ziel morgen ohnehin, stünde es nach dem Verschieben doppelt da
+  function kommtMorgen(z) {
+    const r = db.routinen.find((x) => x.id === z.routine);
+    return !!r && faelligHeute(r.regel, morgenDatum());
+  }
+  function umplanen(z, periode) {
+    z.periode = periode;
+    z.verschoben = (z.verschoben || 0) + 1;
+    delete z.erinnert; // am neuen Tag wieder erinnern
+  }
+  function aufMorgen(liste) {
+    const weg = liste.filter((z) => !kommtMorgen(z));
+    const bleibt = liste.length - weg.length;
+    if (!weg.length) { toast(liste.length === 1 ? 'Kommt morgen von selbst wieder' : 'Kommen morgen von selbst wieder'); return; }
+    const vorher = weg.map((z) => ({ ...z }));
+    const ziel = dkey(morgenDatum());
+    weg.forEach((z) => umplanen(z, ziel));
+    speichern(); render();
+    toast((weg.length === 1 ? 'Auf morgen verschoben' : `${weg.length} auf morgen verschoben`) + (bleibt ? `, ${bleibt} wiederholt sich` : ''), () => {
+      db.ziele = db.ziele.map((z) => vorher.find((v) => v.id === z.id) || z);
+      speichern(); render();
+    });
+  }
+  // Einstellung: Offenes von früheren Tagen landet beim ersten Öffnen im heutigen Plan.
+  // Bei Wiederholungen zählt nur der jüngste Eintrag, sonst kämen alle verpassten auf einmal.
+  function offenesNachholen() {
+    if (!db.autoMorgen) return;
+    const heute = aktuell.tag();
+    const juengste = new Map();
+    for (const z of db.ziele) {
+      if (z.routine && z.bereich === 'tag' && (!juengste.has(z.routine) || juengste.get(z.routine).periode < z.periode)) juengste.set(z.routine, z);
+    }
+    const dran = db.ziele.filter((z) => z.bereich === 'tag' && !z.erledigt && z.periode < heute
+      && (!z.routine || (juengste.get(z.routine) === z && db.routinen.some((r) => r.id === z.routine))));
+    if (!dran.length) return;
+    dran.forEach((z) => umplanen(z, heute));
+    speichern();
+    setTimeout(() => toast(dran.length === 1 ? '1 offenes Ziel auf heute geholt' : `${dran.length} offene Ziele auf heute geholt`), 400);
+  }
+
   const neuIds = new Set();   // frisch eingetragen: gleiten in die Liste
   let zuletzt = null;         // gerade abgehakt: kurze Animation
   let letzterBereich = null;  // Wechsel: Liste blendet gestaffelt ein
@@ -186,6 +230,7 @@
   /* ---------- Anzeige ---------- */
   function render() {
     routinenAnlegen();
+    offenesNachholen();
     document.querySelectorAll('.seg button').forEach((b) => {
       const an = b.dataset.bereich === bereich;
       b.classList.toggle('an', an);
@@ -212,13 +257,20 @@
     $('plan').hidden = !plan;
     if (plan) {
       if (plan.offen.length) {
-        $('plan-text').textContent = `Plan ab ${fmtUhr(plan.start)} · fertig um ${fmtUhr(plan.ende)} · insgesamt ${fmtDauer(plan.ende - plan.start)}`;
+        $('plan-text').textContent = `Plan ab ${fmtUhr(plan.start)} · fertig um ${fmtUhr(plan.ende)} · ${fmtDauer(plan.ende - plan.start)}`;
       } else {
         $('plan-text').textContent = heute.length ? 'Alles für heute erledigt.' : 'Noch nichts geplant.';
       }
       if (document.activeElement !== $('beginn')) $('beginn').value = db.beginn;
     }
     renderDauerWahl();
+    $('alle-morgen').hidden = !plan || plan.offen.length < 2;
+
+    const morgen = plan ? db.ziele.filter((z) => geplant(z) && !z.erledigt).sort((a, b) => a.periode.localeCompare(b.periode) || (a.erstellt - b.erstellt)) : [];
+    $('morgen').hidden = morgen.length === 0;
+    $('morgen-titel').textContent = `Für morgen geplant (${morgen.length})`;
+    $('morgen-liste').innerHTML = morgen.map((z) => punkt(z, 'morgen')).join('');
+    $('auto-morgen').checked = !!db.autoMorgen;
 
     const rs = db.routinen.filter((r) => r.bereich === bereich);
     $('routinen').hidden = rs.length === 0;
@@ -257,12 +309,12 @@
       ? `<span class="meta">${fmtUhr(zeit.von % 1440)} – ${fmtUhr(zeit.bis % 1440)}${zeit.von >= 1440 ? ' morgen' : ''}</span>`
       : '';
     const dauerKnopf = heuteModus && !z.erledigt
-      ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${fmtDauer(dauerVon(z))}</button>`
+      ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${dauerVon(z)} Min</button>`
       : '';
     const unter = alt
-      ? `<button class="schieben" data-act="holen">→ ${bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat'}</button>`
-      : z.erledigt ? '' : `${meta}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button><button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
-    const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
+      ? `<button class="schieben" data-act="holen">${alt === 'morgen' ? '← doch heute' : '→ ' + (bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat')}</button>${alt === 'morgen' && z.uhr ? `<span class="meta">${esc(z.uhr)} Uhr</span>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen: ${esc(z.text)}">✕</button>`
+      : z.erledigt ? '' : `${meta || z.verschoben > 1 ? `<div class="zeit">${meta}${z.verschoben > 1 ? `<span class="oft">${z.verschoben}× verschoben</span>` : ''}</div>` : ''}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button>${heuteModus ? `<button class="dauer morgen" data-act="morgen" aria-label="Auf morgen verschieben: ${esc(z.text)}">→ morgen</button>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
+    const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', alt === 'morgen' && 'geplant', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
     return `<div class="${klassen}" data-id="${z.id}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-pressed="${z.erledigt}" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}: ${esc(z.text)}">${z.erledigt ? '✓' : ''}</button>`}
       <div class="inhalt">
@@ -350,11 +402,19 @@
       el.classList.add('raus');
       setTimeout(render, 200);
       return;
+    } else if (act === 'morgen') {
+      aufMorgen([z]);
+      return;
+    } else if (act === 'holen' && geplant(z)) {
+      z.periode = aktuell.tag();
+      z.verschoben = Math.max(0, (z.verschoben || 0) - 1);
+      neuIds.add(z.id);
+      toast('Steht wieder für heute');
     } else if (act === 'holen') {
-      z.periode = aktuell[bereich]();
+      umplanen(z, aktuell[bereich]());
       z.erstellt = Date.now(); // hinten im heutigen Plan einreihen
       neuIds.add(z.id);
-      toast('Holt in den aktuellen Zeitraum');
+      toast('In den aktuellen Zeitraum geholt');
     } else if (act === 'hoch') verschiebe(z, -1);
     else if (act === 'runter') verschiebe(z, 1);
     else if (act === 'dauer') {
@@ -367,6 +427,13 @@
   }
   $('liste').addEventListener('click', listeKlick);
   $('frueher-liste').addEventListener('click', listeKlick);
+  $('morgen-liste').addEventListener('click', listeKlick);
+  $('alle-morgen').addEventListener('click', () => aufMorgen(db.ziele.filter((z) => laufend(z) && !z.erledigt)));
+  $('auto-morgen').addEventListener('change', (e) => {
+    db.autoMorgen = e.target.checked;
+    speichern();
+    render();
+  });
 
   // Textbearbeitung: Enter speichert, Verlassen des Feldes speichert ebenfalls; leer bleibt der alte Text
   $('liste').addEventListener('keydown', (e) => {
@@ -545,7 +612,7 @@
         const d = JSON.parse(reader.result);
         if (!d || !Array.isArray(d.ziele)) throw new Error('falsch');
         if (!confirm('Die Ziele auf diesem Gerät werden durch die Datei ersetzt. Weiter?')) return;
-        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [] };
+        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [], autoMorgen: typeof d.autoMorgen === 'boolean' ? d.autoMorgen : !!db.autoMorgen };
         speichern();
         toast('Geladen');
         render();
@@ -558,13 +625,15 @@
 
   /* ---------- Hilfen ---------- */
   let toastTimer;
-  function toast(text) {
+  // Mit „zurueck“ bekommt der Hinweis einen Rückgängig-Knopf und bleibt länger stehen
+  function toast(text, zurueck) {
     const t = $('toast');
-    t.textContent = text;
+    t.innerHTML = `<span>${esc(text)}</span>${zurueck ? '<button>Rückgängig</button>' : ''}`;
+    if (zurueck) t.querySelector('button').onclick = () => { zurueck(); toast('Rückgängig gemacht'); };
     t.hidden = false;
     t.classList.remove('an'); void t.offsetWidth; t.classList.add('an');
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { t.classList.remove('an'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, 2000);
+    toastTimer = setTimeout(() => { t.classList.remove('an'); toastTimer = setTimeout(() => { t.hidden = true; }, 200); }, zurueck ? 6000 : 2000);
   }
 
   /* ---------- Neuigkeiten ---------- */
@@ -593,8 +662,11 @@
     return dkey(d) + wochenKey(d) + monatKey(d) + uhr;
   }
   let letzter = zustand();
-  setInterval(() => {
+  function nachsehen() {
+    if (document.activeElement?.isContentEditable) return; // laufende Textänderung nicht unterbrechen
     const jetzt = zustand();
     if (jetzt !== letzter) { letzter = jetzt; render(); }
-  }, 60000);
+  }
+  setInterval(nachsehen, 60000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) nachsehen(); });
 })();
