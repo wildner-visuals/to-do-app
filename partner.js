@@ -1,5 +1,6 @@
-/* To-Do-App: Partner-Bereich. Eine Gruppe mit Code (wie bei der Kochbuch-App), gemeinsame Ziele
-   für Heute, Woche und Monat. Die Ziele liegen in Supabase („Privat“, Schema td, Funktionen td_*).
+/* To-Do-App: Partner-Bereich. Eine Gruppe mit Code (wie bei der Kochbuch-App), eine gemeinsame Liste.
+   Jedes Ziel liegt zuerst im Pool; per Tipp wird es Heute, Woche oder Monat zugeordnet (oder zurück in den Pool).
+   Die Ziele liegen in Supabase („Privat“, Schema td, Funktionen td_*).
    Der Gruppencode ist das Geheimnis der Gruppe. Die Gruppe liegt auf diesem Gerät unter „ziele.partner.v1“. */
 (() => {
   'use strict';
@@ -7,8 +8,8 @@
   const SB = 'https://xgutbeabqmyvmvlgqlwu.supabase.co';
   const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhndXRiZWFicW15dm12bGdxbHd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTU4NzQsImV4cCI6MjExMTAzMTg3NH0.7xUAuYSlz3t0sr4G76weo1ACmIJxr2Y1sZAoR5Ya9-E';
   const KEY = 'ziele.partner.v1';
-  const BEREICHE = { tag: 'Heute', woche: 'Diese Woche', monat: 'Diesen Monat' };
-  const LEER = { tag: 'Heute noch nichts gemeinsam.', woche: 'Diese Woche noch nichts gemeinsam.', monat: 'Diesen Monat noch nichts gemeinsam.' };
+  const PLATZ = { pool: 'Pool', tag: 'Heute', woche: 'Diese Woche', monat: 'Diesen Monat' };
+  const REIHE = ['pool', 'tag', 'woche', 'monat'];
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -31,7 +32,7 @@
   /* ---------- Zustand ---------- */
   let gruppe = null;
   try { gruppe = JSON.parse(localStorage.getItem(KEY)); } catch (e) { gruppe = null; }
-  let bereich = 'tag';
+  let waehlen = null; // Ziel, dessen Platzwahl gerade offen ist
   let poll = null;
 
   const speichern = () => { if (gruppe) localStorage.setItem(KEY, JSON.stringify(gruppe)); else localStorage.removeItem(KEY); };
@@ -102,34 +103,46 @@
   }
 
   /* ---------- Anzeige ---------- */
+  // Ist der Zeitraum eines Ziels vorbei, wandert es zurück in den Pool. Erledigte fallen weg.
   function aufraeumen() {
     if (!gruppe) return;
-    const vorher = gruppe.ziele.length;
-    gruppe.ziele = gruppe.ziele.filter((z) => z.periode === PERIODE[z.bereich]());
-    if (gruppe.ziele.length !== vorher) { gruppe.dirty = true; speichern(); clearTimeout(timer); timer = setTimeout(push, 800); }
+    let geaendert = false;
+    gruppe.ziele = gruppe.ziele.filter((z) => {
+      if (!z.bereich || z.periode === PERIODE[z.bereich]()) return true;
+      geaendert = true;
+      if (z.erledigt) return false;
+      z.bereich = null; z.periode = null;
+      return true;
+    });
+    if (geaendert) { gruppe.dirty = true; speichern(); clearTimeout(timer); timer = setTimeout(push, 800); }
   }
   function punkt(z) {
+    const platz = z.bereich || 'pool';
+    const offen = waehlen === z.id;
+    const id = esc(z.id);
     return `<div class="p-punkt${z.erledigt ? ' fertig' : ''}">
-      <button class="p-haken" data-act="haken" data-id="${esc(z.id)}" aria-label="Erledigt umschalten"></button>
+      <button class="p-haken" data-act="haken" data-id="${id}" aria-label="Erledigt umschalten"></button>
       <span class="p-text">${esc(z.text)}</span>
-      <button class="p-weg" data-act="weg" data-id="${esc(z.id)}" aria-label="Löschen: ${esc(z.text)}">✕</button>
+      <button class="p-chip${platz !== 'pool' ? ' gesetzt' : ''}" data-act="platz" data-id="${id}" aria-expanded="${offen}" aria-label="Platz ändern: ${esc(z.text)}">${PLATZ[platz]}</button>
+      <button class="p-weg" data-act="weg" data-id="${id}" aria-label="Löschen: ${esc(z.text)}">✕</button>
+      ${offen ? `<div class="p-wahl" role="group" aria-label="Platz wählen">${REIHE.map((w) =>
+        `<button data-act="setze" data-id="${id}" data-wert="${w}" class="${w === platz ? 'an' : ''}">${w === 'pool' ? 'Zurück in den Pool' : PLATZ[w]}</button>`).join('')}</div>` : ''}
     </div>`;
   }
   function render() {
     const hat = !!gruppe;
     $('p-ohne').hidden = hat;
     $('p-mit').hidden = !hat;
-    document.querySelectorAll('[data-pb]').forEach((b) => b.classList.toggle('an', b.dataset.pb === bereich));
     if (!hat) return;
     aufraeumen();
     $('p-name').textContent = gruppe.name;
     $('p-code').textContent = gruppe.code;
-    $('p-listen').innerHTML = ['tag', 'woche', 'monat'].map((b) => {
-      const liste = gruppe.ziele.filter((z) => z.bereich === b)
-        .sort((a, c) => (a.erledigt - c.erledigt) || (a.erstellt - c.erstellt));
-      return `<h2 class="sec">${BEREICHE[b]}</h2>
-        <div class="p-liste">${liste.length ? liste.map(punkt).join('') : `<p class="p-leer">${LEER[b]}</p>`}</div>`;
-    }).join('');
+    // Eine Liste: offene zuerst, im Pool ganz vorn, dann nach Platz, dann nach Anlage. Erledigte unten.
+    const liste = gruppe.ziele.slice().sort((a, c) =>
+      (a.erledigt - c.erledigt) || (REIHE.indexOf(a.bereich || 'pool') - REIHE.indexOf(c.bereich || 'pool')) || (a.erstellt - c.erstellt));
+    $('p-listen').innerHTML = liste.length
+      ? `<div class="p-liste">${liste.map(punkt).join('')}</div>`
+      : '<p class="p-leer">Noch nichts gemeinsam. Oben eintippen, dann landet es im Pool.</p>';
   }
 
   /* ---------- Ansicht ein/aus ---------- */
@@ -143,6 +156,7 @@
       b.setAttribute('aria-selected', String(ist));
     });
     clearInterval(poll);
+    waehlen = null;
     if (an) {
       render(); holen();
       poll = setInterval(() => { if (!document.hidden) holen(); }, 30000);
@@ -154,12 +168,11 @@
   /* ---------- Eingaben ---------- */
   document.querySelector('.seg button[data-bereich="partner"]').addEventListener('click', () => ansicht(true));
 
-  document.querySelectorAll('[data-pb]').forEach((b) => b.addEventListener('click', () => { bereich = b.dataset.pb; render(); }));
-
+  // Neue Ziele landen immer im Pool; der Platz wird danach per Tipp gewählt.
   function hinzufuegen() {
     const t = $('p-neu').value.replace(/\s+/g, ' ').trim();
     if (!t || !gruppe) return;
-    gruppe.ziele.push({ id: uid(), text: t.slice(0, 200), bereich, periode: PERIODE[bereich](), erledigt: false, erstellt: Date.now() });
+    gruppe.ziele.push({ id: uid(), text: t.slice(0, 200), bereich: null, periode: null, erledigt: false, erstellt: Date.now() });
     $('p-neu').value = '';
     geaendert(); render();
     $('p-neu').focus();
@@ -172,6 +185,13 @@
     if (!b || !gruppe) return;
     const z = gruppe.ziele.find((x) => x.id === b.dataset.id);
     if (!z) return;
+    if (b.dataset.act === 'platz') { waehlen = waehlen === z.id ? null : z.id; render(); return; }
+    if (b.dataset.act === 'setze') {
+      const wert = b.dataset.wert;
+      if (wert === 'pool') { z.bereich = null; z.periode = null; }
+      else { z.bereich = wert; z.periode = PERIODE[wert](); }
+      waehlen = null;
+    }
     if (b.dataset.act === 'haken') { z.erledigt = !z.erledigt; }
     if (b.dataset.act === 'weg') {
       if (!confirm('„' + z.text + '“ löschen?')) return;

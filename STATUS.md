@@ -1,6 +1,14 @@
 # To-Do-App, Stand 17. Dezember 2026
 
-Version todo-v13, live: https://wildner-visuals.github.io/to-do-app/
+Version todo-v14, live: https://wildner-visuals.github.io/to-do-app/
+
+## Änderung 17. Dezember 2026, Partner als Pool (todo-v14)
+- Im Partner-Bereich gibt es keine Reiter Heute/Woche/Monat mehr. Eine gemeinsame Liste: neue Ziele landen im Pool. Tippe auf den Platz am Ziel und wähle Heute, Diese Woche, Diesen Monat oder „Zurück in den Pool“.
+- Warum: Julius wollte alle gemeinsamen To-Dos in einem Topf sehen und selbst einsortieren, statt sie beim Eintragen schon einem Zeitraum zuzuordnen.
+- Entschieden: Drag and Drop zwischen Heute, Woche und Monat ist nicht umgesetzt. Julius hatte den Tipp-Weg als Alternative genannt. Der Tipp-Weg funktioniert auf dem Handy zuverlässiger als Ziehen.
+- Entschieden: Ist der Zeitraum eines Ziels vorbei, wandert ein offenes Ziel zurück in den Pool (geht nicht verloren). Erledigte Ziele aus vergangenen Zeiträumen fallen weg, wie bisher.
+- Daten: gleiche Struktur in Supabase (td_push/td_pull unverändert). Alte Einträge bleiben gültig; kein Datenbank-Eingriff nötig.
+- Offen: Nicht auf dem echten iPhone getestet. Im Browser mit Testgruppe geprüft (Platz wählen, Zurückwandern, Mobilansicht).
 
 ## Neu: Partner-Bereich (todo-v13)
 - Reiter „Partner“ neben Heute, Woche, Monat. Eine Gruppe anlegen (Name) oder mit Code beitreten, der Code wird angezeigt zum Teilen.

@@ -7,10 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v9-partner';
+  const NEWS_ID = 'ziele-v10-partner-pool';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Reiter „Partner“. Gruppe anlegen, Code teilen, und ihr seht gemeinsame Ziele für Heute, Woche und Monat.',
+    'Partner: Neue Ziele landen erst im Pool. Tippe auf den Platz am Ziel und wähle Heute, Woche oder Monat.',
     'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
     'Neu: „Für morgen geplant“ zeigt alles Verschobene. Ab zwei offenen Zielen geht auch alles auf einmal.',
     'Neu: Unten unter „Einstellung“ kannst du einschalten, dass Offenes automatisch in den nächsten Tag mitkommt.',
