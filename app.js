@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v10-partner-pool';
+  const NEWS_ID = 'ziele-v15-serie';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Neu: Serie. Jeder Tag mit mindestens einem erledigten Ziel zählt, mit Abzeichen ab 3, 7 und 30 Tagen.',
     'Partner: Neue Ziele landen erst im Pool. Tippe auf den Platz am Ziel und wähle Heute, Woche oder Monat.',
     'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
     'Neu: „Für morgen geplant“ zeigt alles Verschobene. Ab zwei offenen Zielen geht auch alles auf einmal.',
@@ -229,6 +230,25 @@
   }
 
   /* ---------- Anzeige ---------- */
+  // Serie: Tage in Folge mit mindestens einem erledigten Tagesziel. Heute zählt erst, wenn etwas erledigt ist.
+  function serieLaenge() {
+    const tage = new Set(db.tage || []);
+    db.ziele.forEach((z) => { if (z.bereich === 'tag' && z.erledigt) tage.add(z.periode); });
+    const d = new Date(); d.setHours(12);
+    if (!tage.has(dkey(d))) d.setDate(d.getDate() - 1);
+    let n = 0;
+    while (tage.has(dkey(d))) { n++; d.setDate(d.getDate() - 1); }
+    return n;
+  }
+  // Merkt den Tag dauerhaft, damit „Erledigte entfernen“ die Serie nicht löscht.
+  function serieMerken(z) {
+    if (z.bereich !== 'tag') return;
+    const tage = new Set(db.tage || []);
+    if (z.erledigt || db.ziele.some((x) => x.bereich === 'tag' && x.periode === z.periode && x.erledigt)) tage.add(z.periode);
+    else tage.delete(z.periode);
+    db.tage = [...tage].sort().slice(-400);
+  }
+
   function render() {
     routinenAnlegen();
     offenesNachholen();
@@ -265,6 +285,9 @@
       }
       if (document.activeElement !== $('beginn')) $('beginn').value = db.beginn;
     }
+    const n = bereich === 'tag' && !pa ? serieLaenge() : 0;
+    $('serie').hidden = n < 1;
+    $('serie').textContent = `${n >= 30 ? '🏆' : n >= 7 ? '🔥' : n >= 3 ? '🌱' : '✨'} ${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge`;
     renderDauerWahl();
     $('alle-morgen').hidden = !plan || plan.offen.length < 2;
 
@@ -395,6 +418,7 @@
     if (act === 'einst') { einstOeffnen(z); return; }
     if (act === 'haken') {
       z.erledigt = !z.erledigt; zuletzt = z.id;
+      serieMerken(z);
       if (z.erledigt && !db.ziele.some((x) => laufend(x) && !x.erledigt)) setTimeout(() => toast('Alles erledigt. Stark!'), 250);
     } else if (act === 'weg') {
       if (!confirm(`„${z.text}“ löschen?`)) return;
@@ -616,7 +640,7 @@
         const d = JSON.parse(reader.result);
         if (!d || !Array.isArray(d.ziele)) throw new Error('falsch');
         if (!confirm('Die Ziele auf diesem Gerät werden durch die Datei ersetzt. Weiter?')) return;
-        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [], autoMorgen: typeof d.autoMorgen === 'boolean' ? d.autoMorgen : !!db.autoMorgen };
+        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [], autoMorgen: typeof d.autoMorgen === 'boolean' ? d.autoMorgen : !!db.autoMorgen, tage: Array.isArray(d.tage) ? d.tage : [] };
         speichern();
         toast('Geladen');
         render();

@@ -114,6 +114,8 @@ main{padding:0 16px}
 .dauer-hinweis{margin:2px 4px 0;color:var(--muted);font-size:13px}
 .plan{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 2px 0;padding:12px 14px;border-radius:16px;background:rgba(94,242,194,.08);border:1px solid rgba(94,242,194,.3)}
 .plan-text{margin:0;font-size:15px}
+.serie{width:max-content;margin:12px 2px 0;padding:5px 12px;border-radius:999px;font-size:14px;background:rgba(169,188,255,.12);border:1px solid rgba(169,188,255,.35)}
+.serie[hidden]{display:none}
 .beginn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .beginn input{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
 .punkt .inhalt{flex:1;min-width:0;display:grid;gap:0}
