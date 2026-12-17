@@ -1,5 +1,9 @@
 # To-Do-App, Stand 17. Dezember 2026
 
+## 18. Dezember 2026 (todo-v15)
+- Serie mit Abzeichen (Tage in Folge mit erledigtem Tagesziel). Warum: Motivation ohne Druck.
+- Offen: nicht auf dem echten iPhone getestet.
+
 Version todo-v14, live: https://wildner-visuals.github.io/to-do-app/
 
 ## Änderung 17. Dezember 2026, Partner als Pool (todo-v14)
