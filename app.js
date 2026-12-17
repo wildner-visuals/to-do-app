@@ -681,6 +681,18 @@
   render();
   zeigeNeuigkeiten();
   if ('serviceWorker' in navigator) {
+    // Neue Version sofort übernehmen: nach einem Update einmal neu laden, aber nicht mitten in einer Eingabe
+    const hatteSchonEine = !!navigator.serviceWorker.controller;
+    let neuGeladen = false;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!hatteSchonEine || neuGeladen) return;
+      neuGeladen = true;
+      const tippt = () => { const a = document.activeElement; return !!a && (a.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)); };
+      if (!tippt()) return location.reload();
+      document.addEventListener('focusout', function warten() {
+        setTimeout(() => { if (!tippt()) { document.removeEventListener('focusout', warten); location.reload(); } }, 300);
+      });
+    });
     navigator.serviceWorker.register('sw.js').catch(() => {});
   }
   // Tages-, Wochen- und Monatswechsel sowie die Uhrzeit (für den Plan, nur Heute): jede Minute prüfen
