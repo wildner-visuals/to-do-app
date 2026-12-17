@@ -179,3 +179,32 @@ body > [data-push-knopf]{position:static!important;display:block;width:fit-conte
 .punkt .unter{gap:6px 4px}
 .punkt .dauer{padding:0 8px}
 .punkt .weg.klein{width:34px}
+
+/* Partner-Bereich */
+.seg{grid-template-columns:repeat(4,1fr)}
+.seg button{font-size:15px}
+main.partner-an > :not(.seg):not(#partner-view){display:none!important}
+.partner{display:grid;gap:4px}
+.p-karte{margin-top:6px;padding:4px 16px 16px;border-radius:18px;background:var(--raised);border:1px solid var(--line)}
+.p-karte .sec{margin:14px 0 10px 0}
+.p-feld{display:block;width:100%;min-height:48px;margin:0 0 10px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.06);outline:none}
+.p-feld:focus{border-color:var(--accent)}
+.p-kopf{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:8px 4px 4px}
+.p-kopf h2{font-size:22px}
+.p-code{margin:0;color:var(--muted);font-size:14px;white-space:nowrap}
+.p-code b{color:var(--accent);letter-spacing:.08em}
+.p-zeitraum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:14px 0 10px}
+.p-zeitraum button{min-height:40px;border-radius:12px;border:1px solid var(--line);color:var(--muted);font-family:var(--display);font-weight:700}
+.p-zeitraum button.an{background:linear-gradient(135deg,var(--accent),#38d6ff);color:#0b0d1e;border-color:transparent}
+.p-eingabe{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:start}
+.p-eingabe .p-feld{margin:0}
+.p-eingabe .cta{width:auto;padding:12px 16px}
+.p-liste{display:grid;gap:8px}
+.p-punkt{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 2px;border-radius:16px;background:var(--raised);border:1px solid var(--line)}
+.p-haken{width:44px;height:44px;flex:none;position:relative}
+.p-haken::before{content:'';position:absolute;inset:10px;border-radius:50%;border:2px solid var(--muted)}
+.p-punkt.fertig .p-haken::before{background:var(--accent);border-color:var(--accent)}
+.p-text{flex:1;min-width:0;overflow-wrap:anywhere;padding:10px 0}
+.p-punkt.fertig .p-text{color:var(--muted);text-decoration:line-through}
+.p-weg{width:44px;height:44px;flex:none;border-radius:12px;color:var(--muted)}
+.p-leer{margin:4px 4px 6px;color:var(--muted);font-size:14px}

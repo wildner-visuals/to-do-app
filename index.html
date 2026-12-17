@@ -31,8 +31,45 @@
     <button data-bereich="tag" class="an" role="tab">Heute</button>
     <button data-bereich="woche" role="tab">Woche</button>
     <button data-bereich="monat" role="tab">Monat</button>
+    <button data-bereich="partner" role="tab">Partner</button>
   </div>
   <div class="fort" aria-hidden="true"><span id="fort-bar"></span></div>
+
+  <!-- Partner-Bereich (partner.js): gemeinsame Ziele mit einer Gruppe -->
+  <section id="partner-view" class="partner" hidden>
+    <div id="p-ohne">
+      <p class="hint">Gemeinsame Ziele mit deiner Partnerin oder deinem Partner. Lege eine Gruppe an oder tritt mit einem Code bei.</p>
+      <div class="p-karte">
+        <h2 class="sec">Gruppe anlegen</h2>
+        <input id="p-neu-name" class="p-feld" placeholder="Name, z. B. Wir zwei" maxlength="40">
+        <button id="p-erstellen" class="cta">Gruppe anlegen</button>
+      </div>
+      <div class="p-karte">
+        <h2 class="sec">Beitreten</h2>
+        <input id="p-code-in" class="p-feld" placeholder="Code, z. B. ABCD-EFGH" maxlength="12" autocapitalize="characters" autocomplete="off">
+        <button id="p-beitreten" class="cta">Beitreten</button>
+      </div>
+    </div>
+
+    <div id="p-mit" hidden>
+      <div class="p-kopf">
+        <div><p class="eyebrow">Gruppe</p><h2 id="p-name"></h2></div>
+        <p class="p-code">Code <b id="p-code"></b></p>
+      </div>
+      <p id="p-sync" class="hint"></p>
+      <div class="p-zeitraum" role="group" aria-label="Zeitraum">
+        <button type="button" data-pb="tag" class="an">Heute</button>
+        <button type="button" data-pb="woche">Woche</button>
+        <button type="button" data-pb="monat">Monat</button>
+      </div>
+      <div class="p-eingabe">
+        <input id="p-neu" class="p-feld" placeholder="Gemeinsam ein Ziel eintippen …" maxlength="200">
+        <button id="p-hinzu" class="cta">Hinzufügen</button>
+      </div>
+      <div id="p-listen"></div>
+      <button id="p-verlassen" class="ghost breit">Gruppe auf diesem Gerät verlassen</button>
+    </div>
+  </section>
 
   <section class="eingabe">
     <textarea id="neu" rows="1" placeholder="Ziel eintippen …" aria-label="Neues Ziel"></textarea>
@@ -119,6 +156,7 @@
 
 <script src="kalender.js"></script>
 <script src="app.js"></script>
+<script src="partner.js"></script>
 <script src="hilfe.js" data-app="To-Do-App" data-accent="#5ef2c2" data-bottom="24" defer></script>
 <script src="push.js" data-app="To-Do-App" defer></script>
 <script src="ziehen.js"></script>

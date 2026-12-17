@@ -1,7 +1,18 @@
 # To-Do-App, Stand 17. Dezember 2026
 
-Version todo-v12, live: https://wildner-visuals.github.io/to-do-app/
+Version todo-v13, live: https://wildner-visuals.github.io/to-do-app/
 
+## Neu: Partner-Bereich (todo-v13)
+- Reiter „Partner“ neben Heute, Woche, Monat. Eine Gruppe anlegen (Name) oder mit Code beitreten, der Code wird angezeigt zum Teilen.
+- Gemeinsame Ziele für Heute, Woche und Monat (nur je eine Ebene, kein Zeitplan). Abhaken, löschen, eintragen wie bei den eigenen Zielen.
+- Warum: Julius und Partnerin wollen gemeinsame Vorhaben sehen, ohne die eigenen Ziele zu vermischen.
+- Cloud: Supabase „Privat“, eigenes Schema `td`, Tabelle `td.groups`, Funktionen `td_create`, `td_join`, `td_pull`, `td_push`, `td_rename`, `td_delete`. Gleiches Muster wie Kochbuch (Gruppencode statt Konten). Test: anlegen, beitreten, speichern, laden, falscher Code abgewiesen; Browser-Test mit zwei Ansichten bestanden.
+- Abgleich: Änderungen gehen nach 0,8 s in die Cloud, alle 30 s und beim Öffnen des Reiters wird geholt. Bei gleichzeitigem Ändern gewinnt der zuletzt gespeicherte Stand (kein Feinabgleich einzelner Zeilen). Für zwei Personen vertretbar.
+- Eigene Ziele bleiben nur auf dem Gerät. Nur die Partner-Ziele liegen in der Cloud.
+- Offen: Verlassen entfernt die Gruppe nur auf diesem Gerät, die Cloud-Gruppe bleibt. Löschen in der Cloud ist nicht drin.
+- Offen: Nicht auf dem echten iPhone getestet.
+
+## Änderung 17. Dezember 2026 (vorher)
 ## Neu und warum
 - „→ morgen“ an jedem offenen Tagesziel, „Alle offenen auf morgen“ ab zwei Zielen. Warum: Verschieben soll ein Tipp sein, mit „Rückgängig“ gegen Fehltipps.
 - „Für morgen geplant“ mit „doch heute“. Warum: Verschobenes wäre sonst bis zum nächsten Tag unsichtbar.

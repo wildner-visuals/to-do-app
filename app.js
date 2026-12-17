@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v8';
+  const NEWS_ID = 'ziele-v9-partner';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Neu: Reiter „Partner“. Gruppe anlegen, Code teilen, und ihr seht gemeinsame Ziele für Heute, Woche und Monat.',
     'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
     'Neu: „Für morgen geplant“ zeigt alles Verschobene. Ab zwei offenen Zielen geht auch alles auf einmal.',
     'Neu: Unten unter „Einstellung“ kannst du einschalten, dass Offenes automatisch in den nächsten Tag mitkommt.',
@@ -231,8 +232,9 @@
   function render() {
     routinenAnlegen();
     offenesNachholen();
+    const pa = !!(window.todoPartnerAktiv && window.todoPartnerAktiv());
     document.querySelectorAll('.seg button').forEach((b) => {
-      const an = b.dataset.bereich === bereich;
+      const an = b.dataset.bereich === 'partner' ? pa : (!pa && b.dataset.bereich === bereich);
       b.classList.toggle('an', an);
       b.setAttribute('aria-selected', String(an));
     });
@@ -561,6 +563,8 @@
   });
 
   document.querySelectorAll('.seg button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.bereich === 'partner') return; // Partner-Bereich: partner.js
+    if (window.todoPartnerZu) window.todoPartnerZu(); // Partner-Ansicht vor dem Neuzeichnen schließen
     bereich = b.dataset.bereich;
     render();
   }));

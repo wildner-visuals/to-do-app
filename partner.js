@@ -1,0 +1,214 @@
+/* To-Do-App: Partner-Bereich. Eine Gruppe mit Code (wie bei der Kochbuch-App), gemeinsame Ziele
+   für Heute, Woche und Monat. Die Ziele liegen in Supabase („Privat“, Schema td, Funktionen td_*).
+   Der Gruppencode ist das Geheimnis der Gruppe. Die Gruppe liegt auf diesem Gerät unter „ziele.partner.v1“. */
+(() => {
+  'use strict';
+
+  const SB = 'https://xgutbeabqmyvmvlgqlwu.supabase.co';
+  const ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InhndXRiZWFicW15dm12bGdxbHd1Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0NTU4NzQsImV4cCI6MjExMTAzMTg3NH0.7xUAuYSlz3t0sr4G76weo1ACmIJxr2Y1sZAoR5Ya9-E';
+  const KEY = 'ziele.partner.v1';
+  const BEREICHE = { tag: 'Heute', woche: 'Diese Woche', monat: 'Diesen Monat' };
+  const LEER = { tag: 'Heute noch nichts gemeinsam.', woche: 'Diese Woche noch nichts gemeinsam.', monat: 'Diesen Monat noch nichts gemeinsam.' };
+
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const pad = (n) => String(n).padStart(2, '0');
+  const uid = () => Math.random().toString(36).slice(2, 10);
+
+  /* ---------- Zeiträume (gleiche Regeln wie in app.js) ---------- */
+  const tagKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const monatKey = (d = new Date()) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}`;
+  function wochenKey(d = new Date()) {
+    const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const tag = t.getUTCDay() || 7;
+    t.setUTCDate(t.getUTCDate() + 4 - tag);
+    const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 1));
+    const kw = Math.ceil(((t - j) / 86400000 + 1) / 7);
+    return `${t.getUTCFullYear()}-KW${pad(kw)}`;
+  }
+  const PERIODE = { tag: tagKey, woche: wochenKey, monat: monatKey };
+
+  /* ---------- Zustand ---------- */
+  let gruppe = null;
+  try { gruppe = JSON.parse(localStorage.getItem(KEY)); } catch (e) { gruppe = null; }
+  let bereich = 'tag';
+  let poll = null;
+
+  const speichern = () => { if (gruppe) localStorage.setItem(KEY, JSON.stringify(gruppe)); else localStorage.removeItem(KEY); };
+  const fmtCode = (c) => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4) : s; };
+  const meldung = (t) => { $('p-sync').textContent = t; };
+
+  /* ---------- Netz ---------- */
+  async function rpc(fn, body) {
+    const r = await fetch(SB + '/rest/v1/rpc/' + fn, {
+      method: 'POST', body: JSON.stringify(body),
+      headers: { apikey: ANON, Authorization: 'Bearer ' + ANON, 'Content-Type': 'application/json' }
+    });
+    let j = null; try { j = await r.json(); } catch (e) { /* leer */ }
+    if (!r.ok) throw new Error('http ' + r.status);
+    if (j && j.error) throw new Error(j.error);
+    return j || {};
+  }
+  const fehler = (e) => {
+    if (e.message === 'code') return 'Der Gruppencode stimmt nicht (mehr).';
+    if (e.message === 'name') return 'Der Name braucht 1 bis 40 Zeichen.';
+    if (e.message === 'Failed to fetch') return 'Keine Verbindung. Zum Anlegen und Beitreten braucht es Internet.';
+    return 'Das hat nicht geklappt (' + e.message + ').';
+  };
+
+  /* ---------- Abgleich ---------- */
+  let timer = null, busy = false;
+  async function push() {
+    if (!gruppe || !gruppe.dirty || busy) return;
+    busy = true;
+    const gesendet = JSON.stringify(gruppe.ziele);
+    try {
+      const r = await rpc('td_push', { p_id: gruppe.id, p_code: gruppe.code, p_data: { ziele: gruppe.ziele } });
+      gruppe.at = r.updated_at;
+      gruppe.dirty = JSON.stringify(gruppe.ziele) !== gesendet;
+      speichern();
+      meldung(gruppe.dirty ? 'Wird gespeichert …' : 'Gemeinsam gespeichert.');
+    } catch (e) {
+      if (e.message === 'code') gruppeWeg();
+      else { meldung('Noch nicht gespeichert, wird es erneut versucht.'); clearTimeout(timer); timer = setTimeout(push, 5000); }
+    }
+    busy = false;
+  }
+  function geaendert() {
+    gruppe.dirty = true; speichern();
+    clearTimeout(timer); timer = setTimeout(push, 800);
+  }
+  async function holen() {
+    if (!gruppe || busy) return;
+    try {
+      if (gruppe.dirty) await push();
+      if (!gruppe || gruppe.dirty) return;
+      const r = await rpc('td_pull', { p_id: gruppe.id, p_code: gruppe.code });
+      if (r.updated_at !== gruppe.at) {
+        gruppe.ziele = (r.data && r.data.ziele) || [];
+        gruppe.at = r.updated_at;
+        if (r.name) gruppe.name = r.name;
+        speichern(); render();
+      }
+      meldung('Gemeinsam aktuell.');
+    } catch (e) {
+      if (e.message === 'code') gruppeWeg();
+      else meldung(fehler(e));
+    }
+  }
+  function gruppeWeg() {
+    gruppe = null; speichern(); render();
+    meldung('Die Gruppe gibt es in der Cloud nicht mehr. Bitte neu anlegen oder beitreten.');
+  }
+
+  /* ---------- Anzeige ---------- */
+  function aufraeumen() {
+    if (!gruppe) return;
+    const vorher = gruppe.ziele.length;
+    gruppe.ziele = gruppe.ziele.filter((z) => z.periode === PERIODE[z.bereich]());
+    if (gruppe.ziele.length !== vorher) { gruppe.dirty = true; speichern(); clearTimeout(timer); timer = setTimeout(push, 800); }
+  }
+  function punkt(z) {
+    return `<div class="p-punkt${z.erledigt ? ' fertig' : ''}">
+      <button class="p-haken" data-act="haken" data-id="${esc(z.id)}" aria-label="Erledigt umschalten"></button>
+      <span class="p-text">${esc(z.text)}</span>
+      <button class="p-weg" data-act="weg" data-id="${esc(z.id)}" aria-label="Löschen: ${esc(z.text)}">✕</button>
+    </div>`;
+  }
+  function render() {
+    const hat = !!gruppe;
+    $('p-ohne').hidden = hat;
+    $('p-mit').hidden = !hat;
+    document.querySelectorAll('[data-pb]').forEach((b) => b.classList.toggle('an', b.dataset.pb === bereich));
+    if (!hat) return;
+    aufraeumen();
+    $('p-name').textContent = gruppe.name;
+    $('p-code').textContent = gruppe.code;
+    $('p-listen').innerHTML = ['tag', 'woche', 'monat'].map((b) => {
+      const liste = gruppe.ziele.filter((z) => z.bereich === b)
+        .sort((a, c) => (a.erledigt - c.erledigt) || (a.erstellt - c.erstellt));
+      return `<h2 class="sec">${BEREICHE[b]}</h2>
+        <div class="p-liste">${liste.length ? liste.map(punkt).join('') : `<p class="p-leer">${LEER[b]}</p>`}</div>`;
+    }).join('');
+  }
+
+  /* ---------- Ansicht ein/aus ---------- */
+  function ansicht(an) {
+    $('partner-view').hidden = !an;
+    document.querySelector('main').classList.toggle('partner-an', an);
+    // Beim Verlassen setzt app.js die Markierung der übrigen Reiter selbst neu (render).
+    document.querySelectorAll('.seg button').forEach((b) => {
+      const ist = b.dataset.bereich === 'partner' ? an : (an ? false : b.classList.contains('an'));
+      b.classList.toggle('an', ist);
+      b.setAttribute('aria-selected', String(ist));
+    });
+    clearInterval(poll);
+    if (an) {
+      render(); holen();
+      poll = setInterval(() => { if (!document.hidden) holen(); }, 30000);
+    }
+  }
+  window.todoPartnerAktiv = () => !$('partner-view').hidden;
+  window.todoPartnerZu = () => ansicht(false);
+
+  /* ---------- Eingaben ---------- */
+  document.querySelector('.seg button[data-bereich="partner"]').addEventListener('click', () => ansicht(true));
+
+  document.querySelectorAll('[data-pb]').forEach((b) => b.addEventListener('click', () => { bereich = b.dataset.pb; render(); }));
+
+  function hinzufuegen() {
+    const t = $('p-neu').value.replace(/\s+/g, ' ').trim();
+    if (!t || !gruppe) return;
+    gruppe.ziele.push({ id: uid(), text: t.slice(0, 200), bereich, periode: PERIODE[bereich](), erledigt: false, erstellt: Date.now() });
+    $('p-neu').value = '';
+    geaendert(); render();
+    $('p-neu').focus();
+  }
+  $('p-hinzu').addEventListener('click', hinzufuegen);
+  $('p-neu').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); hinzufuegen(); } });
+
+  $('p-listen').addEventListener('click', (e) => {
+    const b = e.target.closest('button[data-act]');
+    if (!b || !gruppe) return;
+    const z = gruppe.ziele.find((x) => x.id === b.dataset.id);
+    if (!z) return;
+    if (b.dataset.act === 'haken') { z.erledigt = !z.erledigt; }
+    if (b.dataset.act === 'weg') {
+      if (!confirm('„' + z.text + '“ löschen?')) return;
+      gruppe.ziele = gruppe.ziele.filter((x) => x.id !== z.id);
+    }
+    geaendert(); render();
+  });
+
+  $('p-erstellen').addEventListener('click', async () => {
+    const name = $('p-neu-name').value.replace(/\s+/g, ' ').trim();
+    if (!name) { meldung('Bitte einen Namen eingeben.'); return; }
+    meldung('Gruppe wird angelegt …');
+    try {
+      const r = await rpc('td_create', { p_name: name, p_data: { ziele: [] } });
+      gruppe = { id: r.id, name: r.name, code: r.code, ziele: [], at: null, dirty: false };
+      speichern(); render();
+      meldung('Gruppe angelegt. Den Code an deine Partnerin oder deinen Partner schicken.');
+    } catch (e) { meldung(fehler(e)); }
+  });
+
+  $('p-beitreten').addEventListener('click', async () => {
+    const code = fmtCode($('p-code-in').value);
+    if (code.length !== 9) { meldung('Der Code hat 8 Zeichen, z. B. ABCD-EFGH.'); return; }
+    meldung('Beitreten …');
+    try {
+      const r = await rpc('td_join', { p_code: code });
+      gruppe = { id: r.id, name: r.name, code, ziele: (r.data && r.data.ziele) || [], at: r.updated_at, dirty: false };
+      speichern(); render();
+      meldung('Beigetreten. Gemeinsame Ziele sind geladen.');
+    } catch (e) { meldung(fehler(e)); }
+  });
+
+  $('p-verlassen').addEventListener('click', () => {
+    if (!confirm('Gruppe auf diesem Gerät verlassen? Die gemeinsamen Ziele bleiben in der Cloud.')) return;
+    gruppe = null; speichern(); render();
+    meldung('');
+  });
+
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && !$('partner-view').hidden) holen(); });
+})();
