@@ -1,6 +1,6 @@
 # To-Do-App, Stand 17. Dezember 2026
 
-Version todo-v11, live: https://wildner-visuals.github.io/to-do-app/
+Version todo-v12, live: https://wildner-visuals.github.io/to-do-app/
 
 ## Neu und warum
 - „→ morgen“ an jedem offenen Tagesziel, „Alle offenen auf morgen“ ab zwei Zielen. Warum: Verschieben soll ein Tipp sein, mit „Rückgängig“ gegen Fehltipps.
