@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v15-serie';
+  const NEWS_ID = 'ziele-v18-woche';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Neu: Wochenbalken zeigt, wie viele Ziele du je Tag geschafft hast. Ab 17 Uhr erinnert ein Hinweis an offene Ziele.',
     'Neu: Serie. Jeder Tag mit mindestens einem erledigten Ziel zählt, mit Abzeichen ab 3, 7 und 30 Tagen.',
     'Partner: Neue Ziele landen erst im Pool. Tippe auf den Platz am Ziel und wähle Heute, Woche oder Monat.',
     'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
@@ -285,6 +286,21 @@
       }
       if (document.activeElement !== $('beginn')) $('beginn').value = db.beginn;
     }
+    // Wochenrückblick: erledigte Tagesziele je Tag der letzten 7 Tage
+    const wochen = $('wochen');
+    if (bereich === 'tag' && !pa) {
+      const tage = [];
+      for (let i = 6; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); tage.push(dkey(d)); }
+      const zahlen = tage.map((k) => db.ziele.filter((z) => z.bereich === 'tag' && z.periode === k && z.erledigt).length);
+      const max = Math.max(1, ...zahlen);
+      const namen = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+      wochen.innerHTML = tage.map((k, i) => `<div><i style="height:${Math.round((zahlen[i] / max) * 100)}%"></i><span>${namen[new Date(k + 'T12:00').getDay()]}${zahlen[i] ? ' · ' + zahlen[i] : ''}</span></div>`).join('');
+      wochen.hidden = zahlen.every((x) => x === 0);
+      // Erinnerung ab 17 Uhr: offene Tagesziele
+      const offenHeute = db.ziele.filter((z) => z.bereich === 'tag' && z.periode === dkey() && !z.erledigt).length;
+      $('abend').hidden = !(new Date().getHours() >= 17 && offenHeute > 0);
+      $('abend').textContent = `Es ist Abend: noch ${offenHeute} ${offenHeute === 1 ? 'Ziel' : 'Ziele'} offen. Schaff eins, oder schieb es auf morgen.`;
+    } else { wochen.hidden = true; $('abend').hidden = true; }
     const n = bereich === 'tag' && !pa ? serieLaenge() : 0;
     $('serie').hidden = n < 1;
     $('serie').textContent = `${n >= 30 ? '🏆' : n >= 7 ? '🔥' : n >= 3 ? '🌱' : '✨'} ${n} ${n === 1 ? 'Tag' : 'Tage'} in Folge`;
