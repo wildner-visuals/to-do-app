@@ -119,9 +119,9 @@ main{padding:0 16px}
 .wochen{display:flex;align-items:flex-end;gap:6px;height:90px;margin:12px 2px 0}
 .wochen[hidden]{display:none}
 .wochen>div{flex:1;height:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px}
-.wochen i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--akzent),var(--akzent2))}
-.wochen span{font-size:11px;color:var(--leise);white-space:nowrap}
-.hinweis-abend{margin:10px 2px 0;padding:10px 12px;border-radius:14px;background:rgba(255,200,87,.1);border:1px solid rgba(255,200,87,.35);font-size:14px}
+.wochen i{display:block;width:100%;min-height:3px;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,var(--accent),var(--accent-2))}
+.wochen span{font-size:11px;color:var(--muted);white-space:nowrap}
+.hinweis-abend{margin:10px 2px 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb, var(--gold) 12%, transparent);border:1px solid color-mix(in srgb, var(--gold) 40%, transparent);font-size:14px}
 .hinweis-abend[hidden]{display:none}
 .beginn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
 .beginn input{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
