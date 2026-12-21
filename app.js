@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v18-woche';
+  const NEWS_ID = 'ziele-v18-woche-fein';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Feinschliff: Knöpfe reagieren beim Antippen, Überschriften brechen sauberer um, Support und Account verdecken beim Scrollen nichts mehr und die Anmeldung trägt die Farbe der App.',
     'Neu: Wochenbalken zeigt, wie viele Ziele du je Tag geschafft hast. Ab 17 Uhr erinnert ein Hinweis an offene Ziele.',
     'Neu: Serie. Jeder Tag mit mindestens einem erledigten Ziel zählt, mit Abzeichen ab 3, 7 und 30 Tagen.',
     'Partner: Neue Ziele landen erst im Pool. Tippe auf den Platz am Ziel und wähle Heute, Woche oder Monat.',

@@ -41,3 +41,6 @@ Version todo-v14, live: https://wildner-visuals.github.io/to-do-app/
 - `gruppe.js` eingebaut (data-app=todo, Schlüssel ziele.v1): Gruppencode wie bei den anderen Apps. Der Stand auf dem Gerät kommt beim Anlegen der ersten Gruppe in die Gruppe. Der Paar-Bereich (partner.js, td_*) bleibt unverändert.
 - Die Gruppe bekommt Heute-Einträge fürs Cockpit: offene Ziele für heute, die Woche und den Monat. Grund: Das Cockpit liest nur die allgemeine Gruppe.
 - Nur Syntax-Check, nicht im Browser geprüft.
+
+## 21.12.2026 Feinschliff-Durchgang
+- Knöpfe reagieren beim Antippen, sauberere Überschriften, sichtbarer Tastaturfokus; wo vorhanden: Support/Account scrollen mit statt zu verdecken, Anmelde-Tor in App-Farbe mit Symbol. Warum: Julius wollte alle Apps schöner und feiner. Geprüft: Mac (headless, erfundene Daten), nicht am iPhone.
