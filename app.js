@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v23-passt-das';
+  const NEWS_ID = 'ziele-v25-titel';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Neu: Oben steht jetzt „To-Do-Liste von“ mit dem Namen deiner Gruppe.',
     'Neu: Reicht dein Plan bis nach 22 Uhr, sagt dir die App, dass es zu viel für heute wird.',
     'Neu: Bei Woche und Monat siehst du oben, wie viele Tage dir noch bleiben.',
     'Behoben: Im Partner-Bereich geht beim Abgleich nichts mehr verloren, was du gerade änderst.',
@@ -699,7 +700,19 @@
     setTimeout(() => { $('news').hidden = true; $('news').classList.remove('zu'); }, 200);
   });
 
+  // Überschrift mit dem Namen der aktiven Gruppe (gruppe.js)
+  function zeigeTitel() {
+    let g;
+    try { g = JSON.parse(localStorage.getItem('gruppe.todo.liste')).find((x) => x.code === localStorage.getItem('gruppe.todo.aktiv')); } catch (e) { return; }
+    const name = g && String(g.name || '').trim();
+    if (!name) return;
+    const laengstes = Math.max(...name.split(/[\s-]+/).map((w) => w.length));
+    $('titel').className = name.length > 24 || laengstes > 16 ? 'lang' : name.length > 14 || laengstes > 11 ? 'mittel' : '';
+    $('titel').innerHTML = `<span class="von">To-Do-Liste von</span> <span class="wer">${esc(name)}</span>`;
+  }
+
   /* ---------- Start ---------- */
+  zeigeTitel();
   speichern();
   render();
   zeigeNeuigkeiten();

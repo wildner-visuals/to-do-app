@@ -1,5 +1,9 @@
 # To-Do-App, Stand 17. Dezember 2026
 
+## 22. Dezember 2026, Gruppenname in der Überschrift (todo-v25)
+- Oben steht „To-Do-Liste von“ und darunter der Name der aktiven Gruppe (beim Anlegen vergeben); lange Namen werden kleiner und brechen um. Warum: Julius wollte die eigene Liste persönlich erkennbar machen.
+- Gemeint ist die Gruppe vom Start (Code-Knopf), nicht die Gruppe im Reiter „Partner“.
+
 ## 22. Dezember 2026, tiefe Prüfung (todo-v23)
 - Behoben: Partner-Abgleich konnte eine laufende Änderung mit dem Cloud-Stand überschreiben; nach Änderungen während des Speicherns kam kein neuer Versuch; die Offline-Meldung erkannte Safari nicht; kaputte Einträge im Speicher oder in der Sicherungsdatei ließen die App abstürzen. Tippflächen auf 44 px.
 - Ergänzt: Hinweis, wenn der Tagesplan bis nach 22 Uhr reicht, und „noch X Tage“ bei Woche und Monat. Warum: Überplanung früh sehen.
