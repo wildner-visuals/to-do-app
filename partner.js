@@ -32,6 +32,7 @@
   /* ---------- Zustand ---------- */
   let gruppe = null;
   try { gruppe = JSON.parse(localStorage.getItem(KEY)); } catch (e) { gruppe = null; }
+  if (gruppe && !Array.isArray(gruppe.ziele)) gruppe.ziele = [];
   let waehlen = null; // Ziel, dessen Platzwahl gerade offen ist
   let poll = null;
 
@@ -53,7 +54,7 @@
   const fehler = (e) => {
     if (e.message === 'code') return 'Der Gruppencode stimmt nicht (mehr).';
     if (e.message === 'name') return 'Der Name braucht 1 bis 40 Zeichen.';
-    if (e.message === 'Failed to fetch') return 'Keine Verbindung. Zum Anlegen und Beitreten braucht es Internet.';
+    if (e instanceof TypeError) /* Chrome „Failed to fetch“, Safari „Load failed“ */ return 'Keine Verbindung. Zum Anlegen und Beitreten braucht es Internet.';
     return 'Das hat nicht geklappt (' + e.message + ').';
   };
 
@@ -69,6 +70,7 @@
       gruppe.dirty = JSON.stringify(gruppe.ziele) !== gesendet;
       speichern();
       meldung(gruppe.dirty ? 'Wird gespeichert …' : 'Gemeinsam gespeichert.');
+      if (gruppe.dirty) { clearTimeout(timer); timer = setTimeout(push, 800); }
     } catch (e) {
       if (e.message === 'code') gruppeWeg();
       else { meldung('Noch nicht gespeichert, wird es erneut versucht.'); clearTimeout(timer); timer = setTimeout(push, 5000); }
@@ -85,6 +87,8 @@
       if (gruppe.dirty) await push();
       if (!gruppe || gruppe.dirty) return;
       const r = await rpc('td_pull', { p_id: gruppe.id, p_code: gruppe.code });
+      // Während des Holens geändert oder verlassen: eigenen Stand nicht überschreiben
+      if (!gruppe || gruppe.dirty) return;
       if (r.updated_at !== gruppe.at) {
         gruppe.ziele = (r.data && r.data.ziele) || [];
         gruppe.at = r.updated_at;

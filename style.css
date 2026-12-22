@@ -32,7 +32,9 @@ input,textarea,select{font:inherit;color:var(--text);font-size:16px}
 .bg span:nth-child(2){background:#8f7bff;right:-22vmax;top:20vh}
 .bg span:nth-child(3){background:#7aa2ff;left:10vw;bottom:-30vmax}
 
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;padding:calc(44px + env(safe-area-inset-top)) 20px 8px}
+/* Stand steht unter dem Titel: rechts oben liegen Support und Code */
+.top{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:calc(44px + env(safe-area-inset-top)) 20px 8px}
+.top>div:first-child{padding-right:92px}
 .stand:empty{display:none}
 .stand{transition:background-color .3s,color .3s}
 .stand.voll{background:var(--accent);color:#0b0d1e;animation:pop .4s var(--ease)}
@@ -82,7 +84,7 @@ main{padding:0 16px}
 .punkt.fertig .text{padding-bottom:12px}
 .punkt.fertig .text{color:var(--muted);text-decoration:line-through;transition:color .2s}
 .punkt .weg{width:44px;height:48px;flex:none;border-radius:12px;color:var(--muted);font-size:16px}
-.punkt .schieben{min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.punkt .schieben{min-height:44px;padding:0 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
 .punkt.alt{border-style:dashed;opacity:.92}
 
 .leer{text-align:center;padding:30px 16px;color:var(--muted);animation:rein .3s var(--ease)}
@@ -109,7 +111,7 @@ main{padding:0 16px}
 .dauer-wahl{margin:10px 2px 0}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-family:var(--display);font-weight:700;font-size:14px;white-space:nowrap}
+.chip{flex:none;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:rgba(255,255,255,.05);color:var(--muted);font-family:var(--display);font-weight:700;font-size:14px;white-space:nowrap}
 .chip.an{background:var(--gold);border-color:var(--gold);color:#0b0d1e}
 .dauer-hinweis{margin:2px 4px 0;color:var(--muted);font-size:13px}
 .plan{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:14px 2px 0;padding:12px 14px;border-radius:16px;background:rgba(94,242,194,.08);border:1px solid rgba(94,242,194,.3)}
@@ -124,17 +126,17 @@ main{padding:0 16px}
 .hinweis-abend{margin:10px 2px 0;padding:10px 12px;border-radius:14px;background:color-mix(in srgb, var(--gold) 12%, transparent);border:1px solid color-mix(in srgb, var(--gold) 40%, transparent);font-size:14px}
 .hinweis-abend[hidden]{display:none}
 .beginn{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted)}
-.beginn input{min-height:40px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
+.beginn input{min-height:44px;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06)}
 .punkt .inhalt{flex:1;min-width:0;display:grid;gap:0}
-.punkt .meta{font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent);margin-right:4px;font-variant-numeric:tabular-nums}
-.punkt .dauer{flex:none;min-height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
+.punkt .meta{white-space:nowrap;font-family:var(--display);font-size:13px;font-weight:700;color:var(--accent);margin-right:4px;font-variant-numeric:tabular-nums}
+.punkt .dauer{flex:none;min-height:44px;padding:0 10px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-family:var(--display);font-size:13px;font-weight:700;color:var(--gold);white-space:nowrap}
 
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 /* Pfeile rechts übereinander: große Tippfläche, Karte bleibt flach */
 .punkt .pfeile{display:flex;flex-direction:column;flex:none;align-self:stretch;justify-content:center;gap:2px;padding:2px 0}
 .punkt .pfeil{width:44px;flex:1;min-height:36px;max-height:44px;border-radius:12px;color:var(--muted);font-size:12px}
 .punkt .pfeil:active{background:rgba(255,255,255,.08)}
-.punkt .weg.klein{width:44px;height:40px;margin-left:auto}
+.punkt .weg.klein{width:44px;height:44px;margin-left:auto}
 
 /* Fortschritt unter den Reitern */
 .fort{height:6px;margin:-4px 6px 14px;border-radius:99px;background:rgba(255,255,255,.08);overflow:hidden}
@@ -186,8 +188,8 @@ body > [data-push-knopf]{position:static!important;display:block;width:fit-conte
 .punkt:not(.alt) .unter{margin-left:-38px}
 .punkt .zeit{flex:1 0 100%;padding-left:38px;display:flex;align-items:center;gap:6px}
 .punkt .unter{gap:6px 4px}
-.punkt .dauer{padding:0 8px}
-.punkt .weg.klein{width:34px}
+.punkt .dauer{padding:0 7px}
+.punkt .weg.klein{width:44px}
 
 /* Partner-Bereich */
 .seg{grid-template-columns:repeat(4,1fr)}
@@ -207,7 +209,7 @@ main.partner-an > :not(.seg):not(#partner-view){display:none!important}
 .p-eingabe .cta{width:auto;padding:12px 16px}
 .p-liste{display:grid;gap:8px}
 .p-punkt{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:4px 4px 4px 2px;border-radius:16px;background:var(--raised);border:1px solid var(--line)}
-.p-chip{min-height:36px;padding:0 10px;flex:none;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-family:var(--display);font-size:13px;font-weight:700;white-space:nowrap}
+.p-chip{min-height:44px;padding:0 10px;flex:none;border-radius:999px;border:1px solid var(--line);color:var(--muted);font-family:var(--display);font-size:13px;font-weight:700;white-space:nowrap}
 .p-chip.gesetzt{color:var(--accent);border-color:var(--accent)}
 .p-wahl{flex-basis:100%;display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:2px 6px 10px}
 .p-wahl button{min-height:44px;border-radius:12px;border:1px solid var(--line);color:var(--muted);font-family:var(--display);font-size:14px;font-weight:700}

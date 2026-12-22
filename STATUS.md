@@ -1,5 +1,10 @@
 # To-Do-App, Stand 17. Dezember 2026
 
+## 22. Dezember 2026, tiefe Prüfung (todo-v23)
+- Behoben: Partner-Abgleich konnte eine laufende Änderung mit dem Cloud-Stand überschreiben; nach Änderungen während des Speicherns kam kein neuer Versuch; die Offline-Meldung erkannte Safari nicht; kaputte Einträge im Speicher oder in der Sicherungsdatei ließen die App abstürzen. Tippflächen auf 44 px.
+- Ergänzt: Hinweis, wenn der Tagesplan bis nach 22 Uhr reicht, und „noch X Tage“ bei Woche und Monat. Warum: Überplanung früh sehen.
+- Offen: feste Uhrzeiten lassen davor eine Lücke im Plan (Reihenfolge bleibt wie von dir sortiert). Nicht am iPhone getestet.
+
 ## 18. Dezember 2026 (todo-v15)
 - Serie mit Abzeichen (Tage in Folge mit erledigtem Tagesziel). Warum: Motivation ohne Druck.
 - Offen: nicht auf dem echten iPhone getestet.

@@ -16,7 +16,6 @@
 <style>html,body{touch-action:pan-x pan-y}</style>
 <script src="zoomsperre.js"></script>
 <script src="gruppe.js" data-app="todo" data-key="ziele.v1" data-name="To-Do"></script>
-  <meta name="apple-mobile-web-app-capable" content="yes">
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -84,19 +83,21 @@
   </section>
   <p class="hint" id="eingabe-hinweis">Mehrere auf einmal: jede Zeile wird ein Ziel. Mit 🎙️ einsprechen, das Ziel landet direkt in der Liste.</p>
 
-  <p class="serie" id="serie" hidden></p>
-  <div class="wochen" id="wochen" hidden></div>
   <p class="hinweis-abend" id="abend" hidden></p>
   <section class="plan" id="plan" hidden>
     <p id="plan-text" class="plan-text"></p>
     <label class="beginn">Tagesbeginn <input type="time" id="beginn" value="08:00"></label>
   </section>
+  <p class="hinweis-abend" id="zuviel" hidden></p>
   <div id="liste" class="liste"></div>
   <button id="alle-morgen" class="ghost breit" hidden>Alle offenen auf morgen</button>
   <div id="leer" class="leer" hidden>
     <p class="leer-emo">✨</p>
     <p id="leer-text">Noch nichts eingetragen.</p>
   </div>
+
+  <p class="serie" id="serie" hidden></p>
+  <div class="wochen" id="wochen" hidden></div>
 
   <section id="morgen" hidden>
     <h2 class="sec" id="morgen-titel">Für morgen geplant</h2>

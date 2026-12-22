@@ -7,17 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v18-woche-fein';
+  const NEWS_ID = 'ziele-v23-passt-das';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Feinschliff: Knöpfe reagieren beim Antippen, Überschriften brechen sauberer um, Support und Account verdecken beim Scrollen nichts mehr und die Anmeldung trägt die Farbe der App.',
-    'Neu: Wochenbalken zeigt, wie viele Ziele du je Tag geschafft hast. Ab 17 Uhr erinnert ein Hinweis an offene Ziele.',
-    'Neu: Serie. Jeder Tag mit mindestens einem erledigten Ziel zählt, mit Abzeichen ab 3, 7 und 30 Tagen.',
-    'Partner: Neue Ziele landen erst im Pool. Tippe auf den Platz am Ziel und wähle Heute, Woche oder Monat.',
-    'Neu: „→ morgen“ an jedem Ziel. Ein Tipp verschiebt es auf den nächsten Tag, mit „Rückgängig“ holst du es zurück.',
-    'Neu: „Für morgen geplant“ zeigt alles Verschobene. Ab zwei offenen Zielen geht auch alles auf einmal.',
-    'Neu: Unten unter „Einstellung“ kannst du einschalten, dass Offenes automatisch in den nächsten Tag mitkommt.',
-    'Ruhigere Farben: Blau statt Gelb.',
+    'Neu: Reicht dein Plan bis nach 22 Uhr, sagt dir die App, dass es zu viel für heute wird.',
+    'Neu: Bei Woche und Monat siehst du oben, wie viele Tage dir noch bleiben.',
+    'Behoben: Im Partner-Bereich geht beim Abgleich nichts mehr verloren, was du gerade änderst.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -70,6 +65,13 @@
     if (b === 'woche') return `Kalenderwoche ${aktuell.woche().slice(-2)} · ${d.getFullYear()}`;
     return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   }
+  // Wie viel Zeit bleibt (heute mitgezählt), für Woche und Monat
+  function restText(b) {
+    const d = new Date();
+    if (b === 'tag') return '';
+    const n = b === 'woche' ? 8 - (d.getDay() || 7) : new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate() - d.getDate() + 1;
+    return n === 1 ? ' · letzter Tag' : ` · noch ${n} Tage`;
+  }
 
   /* ---------- Zeit-Hilfen ---------- */
   // "08:00" → Minuten seit Mitternacht
@@ -99,10 +101,11 @@
 
   /* ---------- Daten ---------- */
   // Form: { ziele: [{ id, text, bereich, periode, erledigt, erstellt, dauer? }], beginn: "08:00" }
+  const brauchbar = (z) => !!z && typeof z === 'object' && typeof z.text === 'string';
   function laden() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.ziele)) return { ...d, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [] };
+      if (d && Array.isArray(d.ziele)) return { ...d, ziele: d.ziele.filter(brauchbar), beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen.filter(brauchbar) : [] };
     } catch (e) { /* kaputte Daten: neu anfangen */ }
     return { ziele: [], v: 1, beginn: BEGINN_STANDARD, routinen: [] };
   }
@@ -260,7 +263,7 @@
       b.classList.toggle('an', an);
       b.setAttribute('aria-selected', String(an));
     });
-    $('datum').textContent = zeitraumText(bereich);
+    $('datum').textContent = zeitraumText(bereich) + restText(bereich);
     $('neu').placeholder = BEREICHE[bereich].platzhalter;
 
     const heute = db.ziele.filter(laufend).sort((a, b) => (a.erledigt - b.erledigt) || (a.erstellt - b.erstellt));
@@ -287,6 +290,9 @@
       }
       if (document.activeElement !== $('beginn')) $('beginn').value = db.beginn;
     }
+    const zuViel = !!plan && plan.offen.length > 0 && plan.ende > 22 * 60;
+    $('zuviel').hidden = !zuViel;
+    $('zuviel').textContent = zuViel ? `Das wird viel: Dein Plan reicht bis ${fmtUhr(plan.ende)}. Schieb etwas auf morgen oder kürze eine Dauer.` : '';
     // Wochenrückblick: erledigte Tagesziele je Tag der letzten 7 Tage
     const wochen = $('wochen');
     if (bereich === 'tag' && !pa) {
@@ -299,7 +305,7 @@
       wochen.hidden = zahlen.every((x) => x === 0);
       // Erinnerung ab 17 Uhr: offene Tagesziele
       const offenHeute = db.ziele.filter((z) => z.bereich === 'tag' && z.periode === dkey() && !z.erledigt).length;
-      $('abend').hidden = !(new Date().getHours() >= 17 && offenHeute > 0);
+      $('abend').hidden = !(new Date().getHours() >= 17 && offenHeute > 0) || zuViel;
       $('abend').textContent = `Es ist Abend: noch ${offenHeute} ${offenHeute === 1 ? 'Ziel' : 'Ziele'} offen. Schaff eins, oder schieb es auf morgen.`;
     } else { wochen.hidden = true; $('abend').hidden = true; }
     const n = bereich === 'tag' && !pa ? serieLaenge() : 0;
@@ -318,7 +324,7 @@
     $('routinen').hidden = rs.length === 0;
     $('routinen-liste').innerHTML = rs.map((r) => `<div class="punkt routine" data-rid="${esc(r.id)}">
       <span class="r-symbol" aria-hidden="true">🔁</span>
-      <div class="inhalt"><span class="text">${esc(r.text)}</span><div class="unter"><span class="meta">${regelText(r.regel)}${r.uhr ? ` · ${esc(r.uhr)} Uhr` : ''}</span></div></div>
+      <div class="inhalt"><span class="text">${esc(r.text)}</span><div class="unter"><span class="meta">${esc(regelText(r.regel))}${r.uhr ? ` · ${esc(r.uhr)} Uhr` : ''}</span></div></div>
       <button class="weg" data-rweg aria-label="Wiederholung beenden: ${esc(r.text)}">✕</button></div>`).join('');
 
     // Offen aus früheren Zeiträumen
@@ -355,9 +361,9 @@
       : '';
     const unter = alt
       ? `<button class="schieben" data-act="holen">${alt === 'morgen' ? '← doch heute' : '→ ' + (bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat')}</button>${alt === 'morgen' && z.uhr ? `<span class="meta">${esc(z.uhr)} Uhr</span>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen: ${esc(z.text)}">✕</button>`
-      : z.erledigt ? '' : `${meta || z.verschoben > 1 ? `<div class="zeit">${meta}${z.verschoben > 1 ? `<span class="oft">${z.verschoben}× verschoben</span>` : ''}</div>` : ''}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button>${heuteModus ? `<button class="dauer morgen" data-act="morgen" aria-label="Auf morgen verschieben: ${esc(z.text)}">→ morgen</button>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
+      : z.erledigt ? '' : `${meta || z.verschoben > 1 ? `<div class="zeit">${meta}${z.verschoben > 1 ? `<span class="oft">${esc(z.verschoben)}× verschoben</span>` : ''}</div>` : ''}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button>${heuteModus ? `<button class="dauer morgen" data-act="morgen" aria-label="Auf morgen verschieben: ${esc(z.text)}">→ morgen</button>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
     const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', alt === 'morgen' && 'geplant', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
-    return `<div class="${klassen}" data-id="${z.id}">
+    return `<div class="${klassen}" data-id="${esc(z.id)}">
       ${alt ? '' : `<button class="haken" data-act="haken" aria-pressed="${z.erledigt}" aria-label="${z.erledigt ? 'Wieder öffnen' : 'Erledigt'}: ${esc(z.text)}">${z.erledigt ? '✓' : ''}</button>`}
       <div class="inhalt">
         <span class="text" ${alt ? '' : 'data-act="edit" title="Antippen zum Ändern"'}>${esc(z.text)}</span>
@@ -513,7 +519,7 @@
     const wahl = regelWahl(z.bereich);
     if (r && !wahl.includes(r.regel)) wahl.push(r.regel);
     $('einst-text').textContent = z.text;
-    $('einst-regel').innerHTML = wahl.map((w) => `<option value="${w}">${regelText(w)}</option>`).join('');
+    $('einst-regel').innerHTML = wahl.map((w) => `<option value="${esc(w)}">${esc(regelText(w))}</option>`).join('');
     $('einst-regel').value = r ? r.regel : '';
     $('einst-uhr').value = z.uhr || '';
     const nurTag = z.bereich === 'tag';
@@ -657,7 +663,7 @@
         const d = JSON.parse(reader.result);
         if (!d || !Array.isArray(d.ziele)) throw new Error('falsch');
         if (!confirm('Die Ziele auf diesem Gerät werden durch die Datei ersetzt. Weiter?')) return;
-        db = { ziele: d.ziele, v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen : [], autoMorgen: typeof d.autoMorgen === 'boolean' ? d.autoMorgen : !!db.autoMorgen, tage: Array.isArray(d.tage) ? d.tage : [] };
+        db = { ziele: d.ziele.filter(brauchbar), v: 1, beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen.filter(brauchbar) : [], autoMorgen: typeof d.autoMorgen === 'boolean' ? d.autoMorgen : !!db.autoMorgen, tage: Array.isArray(d.tage) ? d.tage : [] };
         speichern();
         toast('Geladen');
         render();
