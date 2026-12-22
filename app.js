@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = 'ziele-v25-titel';
+  const NEWS_ID = '2026-12-22-hintergrund';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Neu: Im Hintergrund siehst du den Tag als Bogen. Die Sonne steht dort, wo die Uhr gerade ist.',
     'Neu: Oben steht jetzt „To-Do-Liste von“ mit dem Namen deiner Gruppe.',
     'Neu: Reicht dein Plan bis nach 22 Uhr, sagt dir die App, dass es zu viel für heute wird.',
     'Neu: Bei Woche und Monat siehst du oben, wie viele Tage dir noch bleiben.',

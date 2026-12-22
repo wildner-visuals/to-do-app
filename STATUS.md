@@ -1,3 +1,8 @@
+## 22.12.2026 abends: Lebender Hintergrund
+- Neu: `szene.js` (gemeinsamer Baustein aus `_gemeinsam`), Motiv: Tagesbogen, Sonne steht auf der aktuellen Uhrzeit. Warum: Julius wollte alle Apps und Websites schöner, mit Animation im Hintergrund; jede soll ein eigenes, passendes Motiv haben.
+- 30 Bilder pro Sekunde, Pause beim Scrollen und im Hintergrund, Standbild bei „Bewegung reduzieren“. Warum: Akku und Lesbarkeit.
+- Geprüft am Mac (headless, hell und dunkel, erfundene Daten). Nicht geprüft: iPhone, Akkuverbrauch, angemeldete Ansicht mit echten Daten.
+
 # To-Do-App, Stand 17. Dezember 2026
 
 ## 22. Dezember 2026, Gruppenname in der Überschrift (todo-v25)
