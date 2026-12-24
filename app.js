@@ -64,7 +64,7 @@
   function zeitraumText(b) {
     const d = new Date();
     if (b === 'tag') return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    if (b === 'woche') return `Kalenderwoche ${aktuell.woche().slice(-2)} · ${d.getFullYear()}`;
+    if (b === 'woche') return `Kalenderwoche ${aktuell.woche().slice(-2)} · ${aktuell.woche().slice(0, 4)}`;
     return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   }
   // Wie viel Zeit bleibt (heute mitgezählt), für Woche und Monat
@@ -107,11 +107,18 @@
   function laden() {
     try {
       const d = JSON.parse(localStorage.getItem(KEY));
-      if (d && Array.isArray(d.ziele)) return { ...d, ziele: d.ziele.filter(brauchbar), beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen.filter(brauchbar) : [] };
+      if (d && Array.isArray(d.ziele)) return { ...d, ziele: d.ziele.filter((z) => brauchbar(z) && !(Array.isArray(d.weg) && d.weg.includes(z.id))), beginn: d.beginn || BEGINN_STANDARD, routinen: Array.isArray(d.routinen) ? d.routinen.filter(brauchbar) : [] };
     } catch (e) { /* kaputte Daten: neu anfangen */ }
     return { ziele: [], v: 1, beginn: BEGINN_STANDARD, routinen: [] };
   }
   let db = laden();
+  // Gelöschte Wiederholungen merken (db.weg). Warum: Ein anderes Gerät kann dasselbe Ziel noch offen angelegt haben, es käme sonst zurück.
+  function entfernen(ziele) {
+    const raus = new Set(ziele.map((z) => z.id));
+    const fest = [...raus].filter((id) => /^r-/.test(id));
+    if (fest.length) db.weg = [...new Set([...(db.weg || []), ...fest])].slice(-100);
+    db.ziele = db.ziele.filter((z) => !raus.has(z.id));
+  }
   const speichern = () => localStorage.setItem(KEY, JSON.stringify(db));
 
   let bereich = 'tag';
@@ -161,7 +168,9 @@
       if (r.zuletzt === p || (r.bereich === 'tag' && !faelligHeute(r.regel))) continue;
       // Feste ID: Legen zwei Geräte dieselbe Wiederholung an, bleibt sie beim Zusammenführen ein Ziel (gleich in Jarvis/heute-apps.js)
       const fest = `r-${r.id}-${p}`;
-      const z = { id: db.ziele.some((x) => x.id === fest) ? uid() : fest, text: r.text, bereich: r.bereich, periode: p, erledigt: false, erstellt: Date.now() + db.ziele.length, routine: r.id };
+      // Schon angelegt oder schon gelöscht (auch auf einem anderen Gerät): nicht noch einmal offen anlegen
+      if (db.ziele.some((x) => x.id === fest) || (db.weg || []).includes(fest)) { r.zuletzt = p; neu = true; continue; }
+      const z = { id: fest, text: r.text, bereich: r.bereich, periode: p, erledigt: false, erstellt: Date.now() + db.ziele.length, routine: r.id };
       if (r.bereich === 'tag') z.dauer = r.dauer ?? vorschlag(r.text);
       if (r.uhr) z.uhr = r.uhr;
       db.ziele.push(z);
@@ -449,7 +458,7 @@
       if (z.erledigt && !db.ziele.some((x) => laufend(x) && !x.erledigt)) setTimeout(() => toast('Alles erledigt. Stark!'), 250);
     } else if (act === 'weg') {
       if (!confirm(`„${z.text}“ löschen?`)) return;
-      db.ziele = db.ziele.filter((x) => x.id !== id);
+      entfernen([z]);
       speichern();
       const el = btn.closest('.punkt');
       el.classList.add('raus');
@@ -597,7 +606,7 @@
     const text = dran.map((z) => z.text).join(', ');
     toast(`⏰ Jetzt dran: ${text}`);
     if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) {
-      navigator.serviceWorker.ready.then((reg) => reg.showNotification('Jetzt dran', { body: text, data: { url: location.href } })).catch(() => {});
+      navigator.serviceWorker.getRegistration().then((reg) => reg && reg.showNotification('Jetzt dran', { body: text, data: { url: location.href } })).catch(() => {});
     }
   }
   setInterval(erinnern, 15000);
@@ -607,7 +616,7 @@
     const n = db.ziele.filter((z) => z.erledigt).length;
     if (!n) { toast('Nichts Erledigtes zum Entfernen'); return; }
     if (!confirm(`${n} erledigte ${n === 1 ? 'Ziel' : 'Ziele'} entfernen?`)) return;
-    db.ziele = db.ziele.filter((z) => !z.erledigt);
+    entfernen(db.ziele.filter((z) => z.erledigt));
     speichern();
     toast(`${n} entfernt`);
     render();
@@ -721,7 +730,9 @@
   zeigeNeuigkeiten();
   if ('serviceWorker' in navigator) {
     // Neue Version sofort übernehmen: nach einem Update einmal neu laden, aber nicht mitten in einer Eingabe
-    const hatteSchonEine = !!navigator.serviceWorker.controller;
+    // Beim ersten Öffnen aus Jarvis steuert dessen Service Worker die Seite, das ist kein Update dieser App
+    const steuert = navigator.serviceWorker.controller;
+    const hatteSchonEine = !!steuert && steuert.scriptURL === new URL('sw.js', document.baseURI).href;
     let neuGeladen = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (!hatteSchonEine || neuGeladen) return;

@@ -33,6 +33,8 @@
   let gruppe = null;
   try { gruppe = JSON.parse(localStorage.getItem(KEY)); } catch (e) { gruppe = null; }
   if (gruppe && !Array.isArray(gruppe.ziele)) gruppe.ziele = [];
+  // basis = Liste, wie sie zuletzt in der Cloud stand. Damit bleiben beim Senden die Änderungen beider Seiten erhalten
+  if (gruppe && !gruppe.dirty && !gruppe.basis) gruppe.basis = JSON.stringify(gruppe.ziele);
   let waehlen = null; // Ziel, dessen Platzwahl gerade offen ist
   let poll = null;
 
@@ -63,10 +65,20 @@
   async function push() {
     if (!gruppe || !gruppe.dirty || busy) return;
     busy = true;
-    const gesendet = JSON.stringify(gruppe.ziele);
+    const g = gruppe;
     try {
+      // Erst nachsehen, ob die andere Seite inzwischen gespeichert hat, dann zusammenführen. Warum: td_push ersetzt die ganze Liste
+      const da = await rpc('td_pull', { p_id: g.id, p_code: g.code });
+      if (gruppe !== g) { busy = false; return; } // inzwischen verlassen
+      if (da.updated_at !== g.at && da.data && Array.isArray(da.data.ziele) && window.gruppeMischen) {
+        g.ziele = JSON.parse(window.gruppeMischen(g.basis ? '{"ziele":' + g.basis + '}' : null, JSON.stringify({ ziele: g.ziele }), JSON.stringify({ ziele: da.data.ziele }))).ziele;
+        g.basis = JSON.stringify(da.data.ziele); g.at = da.updated_at;
+        speichern(); render();
+      }
+      const gesendet = JSON.stringify(g.ziele);
       const r = await rpc('td_push', { p_id: gruppe.id, p_code: gruppe.code, p_data: { ziele: gruppe.ziele } });
-      gruppe.at = r.updated_at;
+      if (gruppe !== g) { busy = false; return; }
+      gruppe.at = r.updated_at; gruppe.basis = gesendet;
       gruppe.dirty = JSON.stringify(gruppe.ziele) !== gesendet;
       speichern();
       meldung(gruppe.dirty ? 'Wird gespeichert …' : 'Gemeinsam gespeichert.');
@@ -91,7 +103,7 @@
       if (!gruppe || gruppe.dirty) return;
       if (r.updated_at !== gruppe.at) {
         gruppe.ziele = (r.data && r.data.ziele) || [];
-        gruppe.at = r.updated_at;
+        gruppe.at = r.updated_at; gruppe.basis = JSON.stringify(gruppe.ziele);
         if (r.name) gruppe.name = r.name;
         speichern(); render();
       }
@@ -210,7 +222,7 @@
     meldung('Gruppe wird angelegt …');
     try {
       const r = await rpc('td_create', { p_name: name, p_data: { ziele: [] } });
-      gruppe = { id: r.id, name: r.name, code: r.code, ziele: [], at: null, dirty: false };
+      gruppe = { id: r.id, name: r.name, code: r.code, ziele: [], basis: '[]', at: null, dirty: false };
       speichern(); render();
       meldung('Gruppe angelegt. Den Code an deine Partnerin oder deinen Partner schicken.');
     } catch (e) { meldung(fehler(e)); }
@@ -223,13 +235,15 @@
     try {
       const r = await rpc('td_join', { p_code: code });
       gruppe = { id: r.id, name: r.name, code, ziele: (r.data && r.data.ziele) || [], at: r.updated_at, dirty: false };
+      gruppe.basis = JSON.stringify(gruppe.ziele);
       speichern(); render();
       meldung('Beigetreten. Gemeinsame Ziele sind geladen.');
     } catch (e) { meldung(fehler(e)); }
   });
 
   $('p-verlassen').addEventListener('click', () => {
-    if (!confirm('Gruppe auf diesem Gerät verlassen? Die gemeinsamen Ziele bleiben in der Cloud.')) return;
+    if (!confirm(gruppe && gruppe.dirty ? 'Es gibt Änderungen, die noch nicht gesendet sind. Wenn du jetzt verlässt, gehen sie verloren. Trotzdem verlassen?'
+      : 'Gruppe auf diesem Gerät verlassen? Die gemeinsamen Ziele bleiben in der Cloud.')) return;
     gruppe = null; speichern(); render();
     meldung('');
   });
