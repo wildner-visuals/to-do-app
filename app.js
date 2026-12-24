@@ -159,7 +159,9 @@
     for (const r of db.routinen) {
       const p = aktuell[r.bereich]();
       if (r.zuletzt === p || (r.bereich === 'tag' && !faelligHeute(r.regel))) continue;
-      const z = { id: uid(), text: r.text, bereich: r.bereich, periode: p, erledigt: false, erstellt: Date.now() + db.ziele.length, routine: r.id };
+      // Feste ID: Legen zwei Geräte dieselbe Wiederholung an, bleibt sie beim Zusammenführen ein Ziel (gleich in Jarvis/heute-apps.js)
+      const fest = `r-${r.id}-${p}`;
+      const z = { id: db.ziele.some((x) => x.id === fest) ? uid() : fest, text: r.text, bereich: r.bereich, periode: p, erledigt: false, erstellt: Date.now() + db.ziele.length, routine: r.id };
       if (r.bereich === 'tag') z.dauer = r.dauer ?? vorschlag(r.text);
       if (r.uhr) z.uhr = r.uhr;
       db.ziele.push(z);
