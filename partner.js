@@ -40,7 +40,8 @@
 
   const speichern = () => { if (gruppe) localStorage.setItem(KEY, JSON.stringify(gruppe)); else localStorage.removeItem(KEY); };
   const fmtCode = (c) => { const s = String(c || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return s.length === 8 ? s.slice(0, 4) + '-' + s.slice(4) : s; };
-  const meldung = (t) => { $('p-sync').textContent = t; };
+  // Ohne Gruppe ist #p-sync versteckt, dann steht die Meldung unter den beiden Karten
+  const meldung = (t) => { $(gruppe ? 'p-sync' : 'p-meld').textContent = t; if (gruppe) $('p-meld').textContent = ''; };
 
   /* ---------- Netz ---------- */
   async function rpc(fn, body) {

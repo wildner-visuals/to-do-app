@@ -227,6 +227,8 @@ main.partner-an > :not(.seg):not(#partner-view){display:none!important}
 .p-punkt.fertig .p-text{color:var(--muted);text-decoration:line-through}
 .p-weg{width:44px;height:44px;flex:none;border-radius:12px;color:var(--muted)}
 .p-leer{margin:4px 4px 6px;color:var(--muted);font-size:14px}
+.p-meld{margin:8px 4px;padding:10px 12px;border-radius:14px;background:color-mix(in srgb, var(--gold) 12%, transparent);border:1px solid color-mix(in srgb, var(--gold) 40%, transparent);font-size:14px}
+.p-meld:empty{display:none}
 
 /* ---------- Feinschliff 21.12. ---------- */
 h1, h2, h3 { text-wrap: balance; }
