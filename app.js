@@ -516,7 +516,9 @@
       speichern();
       toast('Ziel geändert');
     }
-    render();
+    // Nur den Text setzen, nicht neu zeichnen: sonst ginge das Antippen verloren, das das Feld gerade verlassen hat
+    el.textContent = z.text;
+    if (z.routine) { const t = $('routinen-liste').querySelector(`[data-rid="${CSS.escape(z.routine)}"] .text`); if (t) t.textContent = z.text; }
   });
 
   /* ---------- Ziel einstellen: Uhrzeit, Wiederholung, Kalender ---------- */
