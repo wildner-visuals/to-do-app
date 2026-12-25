@@ -7,14 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = '2026-12-22-hintergrund';
+  const NEWS_ID = '2026-12-25-feinschliff';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Neu: Im Hintergrund siehst du den Tag als Bogen. Die Sonne steht dort, wo die Uhr gerade ist.',
-    'Neu: Oben steht jetzt „To-Do-Liste von“ mit dem Namen deiner Gruppe.',
-    'Neu: Reicht dein Plan bis nach 22 Uhr, sagt dir die App, dass es zu viel für heute wird.',
-    'Neu: Bei Woche und Monat siehst du oben, wie viele Tage dir noch bleiben.',
-    'Behoben: Im Partner-Bereich geht beim Abgleich nichts mehr verloren, was du gerade änderst.',
+    'Behoben: Im Partner-Bereich sind Fehlermeldungen jetzt sichtbar.',
+    'Behoben: Die Wochenbalken zeigen auch bei vielen Zielen den Unterschied.',
+    'Behoben: Ein Tipp beim Bearbeiten geht nicht mehr verloren.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
