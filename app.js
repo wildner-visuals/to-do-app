@@ -509,6 +509,7 @@
     const z = db.ziele.find((x) => x.id === id);
     const neu = el.textContent.replace(/\s+/g, ' ').trim().slice(0, 200);
     if (!z) return;
+    const vorher = z.text;
     if (neu && neu !== z.text) {
       z.text = neu;
       const r = db.routinen.find((x) => x.id === z.routine);
@@ -518,6 +519,8 @@
     }
     // Nur den Text setzen, nicht neu zeichnen: sonst ginge das Antippen verloren, das das Feld gerade verlassen hat
     el.textContent = z.text;
+    // Vorlese-Beschriftungen der Knöpfe in dieser Zeile mit anpassen
+    el.closest('[data-id]').querySelectorAll('[aria-label]').forEach((b) => b.setAttribute('aria-label', b.getAttribute('aria-label').replace(': ' + vorher, () => ': ' + z.text)));
     if (z.routine) { const t = $('routinen-liste').querySelector(`[data-rid="${CSS.escape(z.routine)}"] .text`); if (t) t.textContent = z.text; }
   });
 
