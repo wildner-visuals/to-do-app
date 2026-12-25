@@ -314,7 +314,7 @@
       const zahlen = tage.map((k) => db.ziele.filter((z) => z.bereich === 'tag' && z.periode === k && z.erledigt).length);
       const max = Math.max(1, ...zahlen);
       const namen = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
-      wochen.innerHTML = tage.map((k, i) => `<div><i style="height:${Math.round((zahlen[i] / max) * 100)}%"></i><span>${namen[new Date(k + 'T12:00').getDay()]}${zahlen[i] ? ' · ' + zahlen[i] : ''}</span></div>`).join('');
+      wochen.innerHTML = tage.map((k, i) => `<div><i style="height:calc((100% - 20px) * ${zahlen[i] / max})"></i><span>${namen[new Date(k + 'T12:00').getDay()]}${zahlen[i] ? ' · ' + zahlen[i] : ''}</span></div>`).join('');
       wochen.hidden = zahlen.every((x) => x === 0);
       // Erinnerung ab 17 Uhr: offene Tagesziele
       const offenHeute = db.ziele.filter((z) => z.bereich === 'tag' && z.periode === dkey() && !z.erledigt).length;
