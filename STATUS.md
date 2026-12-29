@@ -1,3 +1,8 @@
+## 29.12.2026: Anmelden und Netzausfall ohne Datenverlust
+- Erstes Anmelden mit Code fragt nach, wenn auf dem Gerät schon eigene Daten liegen; dann wird zusammengeführt. Warum: sie wurden still ersetzt.
+- Bricht beim ersten Erstellen das Netz weg, bleiben die Daten als ungesendet gemerkt. Warum: Abmelden konnte sie löschen.
+- Geprüft in headless Chrome mit nachgebauter Datenbank und erfundenen Daten. Nicht geprüft: iPhone.
+
 ## 29.12.2026: Design-Runde (todo-v32)
 - Dauer, Hinweise und „Hinzufügen“ erscheinen erst beim Tippen ins Eingabefeld. Warum: die Ziele standen auf dem Handy erst unter der Bildschirmmitte.
 - „Fertig um“ groß im Plan, „x von y erledigt“ direkt am Balken, Früheres mit „seit TT.MM.“. Warum: die wichtigste Antwort zuerst, Dringendes in Worten.
