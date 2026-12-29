@@ -1,3 +1,11 @@
+## 29.12.2026: Design-Runde (todo-v32)
+- Dauer, Hinweise und „Hinzufügen“ erscheinen erst beim Tippen ins Eingabefeld. Warum: die Ziele standen auf dem Handy erst unter der Bildschirmmitte.
+- „Fertig um“ groß im Plan, „x von y erledigt“ direkt am Balken, Früheres mit „seit TT.MM.“. Warum: die wichtigste Antwort zuerst, Dringendes in Worten.
+- Nur noch Mint als Akzent, Reiter ruhig. Warum: vier Farben stritten um Aufmerksamkeit.
+- „Alles für heute geschafft“ als eigene Karte mit gezeichnetem Haken und Serie; Punkt fliegt beim Abhaken zum Zähler. Warum: schöner Abschluss.
+- `feinschliff.js` (gemeinsamer Baustein) und Link-Vorschau eingebaut.
+- Geprüft am Mac (390 px, erfundene Daten, ohne Netz). Nicht geprüft: iPhone, Partner-Bereich mit echter Gruppe.
+
 ## 25.12.2026: Optik-Prüfrunde (todo-v30)
 - Hinter der Uhr liegt beim Scrollen ein ruhiger Verlauf in Hintergrundfarbe (nur als Home-Bildschirm-App sichtbar). Warum: Inhalt lief unter die Uhrzeit und war dort schwer lesbar.
 - Geprüft am Mac in Handybreite mit nachgebauter Statusleiste, ohne Netz. Nicht geprüft: iPhone, angemeldet mit echten Daten.

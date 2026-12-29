@@ -242,3 +242,48 @@ button:active:not(:disabled) { scale: .97; }
 
 /* Hinter der Uhr bleibt es ruhig, wenn beim Scrollen Inhalt darunter durchläuft (nur als App vom Home-Bildschirm sichtbar) */
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:linear-gradient(var(--bg) 60%,transparent);z-index:40;pointer-events:none}
+
+/* ---------- Design-Runde 29.12.2026: ein Akzent (Mint), alles andere ruhig ---------- */
+.cta,.p-wahl button.an{background:var(--accent)}
+.cta{box-shadow:0 10px 26px -16px var(--accent)}
+.seg button.an{background:rgba(255,255,255,.13);color:var(--text);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.seg{margin:8px 0 16px}
+.stand,.stand.voll{padding:0;margin:0 4px 8px;border:0;border-radius:0;background:none;color:var(--text);font-size:15px;width:max-content;animation:none}
+.stand.voll{color:var(--accent)}
+.fort{height:8px;margin:0 4px 16px}
+.fort span{background:var(--accent);box-shadow:none}
+.chip.an{background:rgba(94,242,194,.16);border-color:rgba(94,242,194,.5);color:var(--accent)}
+.chips{--fs-rand:16px;margin-inline:-16px}
+.punkt .dauer,.punkt .schieben{color:var(--text);background:rgba(255,255,255,.05)}
+.punkt .meta.seit{color:var(--muted)}
+.punkt .pfeil{opacity:.75}
+.wochen i{background:rgba(94,242,194,.38)}
+.wochen>div:last-child i{background:var(--accent)}
+.wochen>div:last-child span{color:var(--text);font-weight:700}
+.serie{background:rgba(255,255,255,.07);border-color:var(--line)}
+/* Eingabe klein, bis man hineintippt */
+.eingabe{padding:8px}
+.eingabe textarea,.mikro{border-radius:12px}
+.eingabe-knoepfe .cta{border-radius:12px}
+body:not(.schreibt) .eingabe{grid-template-columns:1fr auto}
+body:not(.schreibt) .eingabe textarea{height:52px;border-color:transparent;background:none}
+body:not(.schreibt) #hinzu,body:not(.schreibt) #dauer-wahl,body:not(.schreibt) #eingabe-hinweis{display:none}
+.schreibt .eingabe{border-color:rgba(94,242,194,.45)}
+/* Plan: die Antwort groß, der Rest klein */
+.plan{flex-wrap:nowrap;align-items:flex-end;padding:12px 14px;background:rgba(255,255,255,.05);border-color:var(--line)}
+.plan-text{min-width:0;color:var(--muted);font-size:14px}
+.plan-text span{display:block}
+.plan-text b{display:block;font:800 32px/1.1 var(--display);color:var(--text);font-variant-numeric:tabular-nums}
+.beginn{flex-direction:column;align-items:flex-end;gap:4px;font-size:13px;white-space:nowrap}
+.beginn input{border-radius:8px}
+/* Alles geschafft */
+.geschafft{display:flex;align-items:center;gap:16px;margin:14px 2px 0;padding:18px;border-radius:20px;background:rgba(94,242,194,.1);border:1px solid rgba(94,242,194,.35);animation:rein .35s var(--ease)}
+.geschafft svg{flex:none;width:60px;fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.geschafft svg *{stroke-dasharray:100;animation:zeichnen .5s ease-out .1s backwards}
+.geschafft svg path{animation-delay:.45s;animation-duration:.3s}
+.geschafft b{display:block;font:800 20px/1.2 var(--display);text-wrap:balance}
+.geschafft span{display:block;margin-top:4px;color:var(--muted);font-size:15px}
+@keyframes zeichnen{from{stroke-dashoffset:100}}
+.leer .ghost{flex:none;min-height:48px;padding:10px 22px;margin-top:4px}
+.row #btn-aufraeumen{flex-basis:100%}
+@media (max-width:350px){.plan{flex-wrap:wrap}}

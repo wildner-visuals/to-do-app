@@ -16,6 +16,14 @@
 <style>html,body{touch-action:pan-x pan-y}</style>
 <script src="zoomsperre.js"></script>
 <script src="gruppe.js" data-app="todo" data-key="ziele.v1" data-name="To-Do"></script>
+<meta name="description" content="Ziele für heute, diese Woche und diesen Monat, mit Zeitplan für den Tag.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="To-Do-App">
+<meta property="og:description" content="Ziele für heute, diese Woche und diesen Monat, mit Zeitplan für den Tag.">
+<meta property="og:url" content="https://wildner-visuals.github.io/to-do-app/">
+<meta property="og:image" content="https://wildner-visuals.github.io/to-do-app/icons/icon-512.png">
+<meta name="twitter:card" content="summary">
+<script src="feinschliff.js" defer></script>
 </head>
 <body>
 <div class="bg" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -25,7 +33,6 @@
     <p id="datum" class="eyebrow"></p>
     <h1 id="titel">To-Do-Liste</h1>
   </div>
-  <div id="stand" class="stand"></div>
 </header>
 
 <main>
@@ -35,6 +42,7 @@
     <button data-bereich="monat" role="tab">Monat</button>
     <button data-bereich="partner" role="tab">Partner</button>
   </div>
+  <p id="stand" class="stand"></p>
   <div class="fort" aria-hidden="true"><span id="fort-bar"></span></div>
 
   <!-- Partner-Bereich (partner.js): gemeinsame Ziele mit einer Gruppe -->
@@ -49,7 +57,7 @@
       <div class="p-karte">
         <h2 class="sec">Beitreten</h2>
         <input id="p-code-in" class="p-feld" placeholder="Code, z. B. ABCD-EFGH" maxlength="12" autocapitalize="characters" autocomplete="off">
-        <button id="p-beitreten" class="cta">Beitreten</button>
+        <button id="p-beitreten" class="ghost breit">Beitreten</button>
       </div>
       <p id="p-meld" class="p-meld" role="status"></p>
     </div>
@@ -79,7 +87,7 @@
     </div>
   </section>
   <section class="dauer-wahl" id="dauer-wahl" hidden>
-    <div class="chips" id="chips" role="group" aria-label="Dauer"></div>
+    <div class="chips fs-randblende" id="chips" role="group" aria-label="Dauer"></div>
     <p class="dauer-hinweis" id="dauer-hinweis"></p>
   </section>
   <p class="hint" id="eingabe-hinweis">Mehrere auf einmal: jede Zeile wird ein Ziel. Mit 🎙️ einsprechen, das Ziel landet direkt in der Liste.</p>
@@ -90,11 +98,16 @@
     <label class="beginn">Tagesbeginn <input type="time" id="beginn" value="08:00"></label>
   </section>
   <p class="hinweis-abend" id="zuviel" hidden></p>
+  <div id="geschafft" class="geschafft" hidden>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="28" pathLength="100"/><path d="M20 33l8 8 16-18" pathLength="100"/></svg>
+    <div><b id="geschafft-titel"></b><span id="geschafft-text"></span></div>
+  </div>
   <div id="liste" class="liste"></div>
   <button id="alle-morgen" class="ghost breit" hidden>Alle offenen auf morgen</button>
   <div id="leer" class="leer" hidden>
     <p class="leer-emo">✨</p>
     <p id="leer-text">Noch nichts eingetragen.</p>
+    <button id="leer-los" class="ghost">Erstes Ziel eintragen</button>
   </div>
 
   <p class="serie" id="serie" hidden></p>

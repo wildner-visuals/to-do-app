@@ -7,12 +7,12 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = '2026-12-25-feinschliff';
+  const NEWS_ID = '2026-12-29-design';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
-    'Behoben: Im Partner-Bereich sind Fehlermeldungen jetzt sichtbar.',
-    'Behoben: Die Wochenbalken zeigen auch bei vielen Zielen den Unterschied.',
-    'Behoben: Ein Tipp beim Bearbeiten geht nicht mehr verloren.',
+    'Aufgeräumt: Deine Ziele stehen jetzt weiter oben. Dauer und Hinweise erscheinen erst, wenn du ins Eingabefeld tippst.',
+    'Du siehst groß, wann du heute fertig bist.',
+    'Hast du alles geschafft, bekommst du einen schönen Abschluss mit deiner Serie.',
   ];
   const BEREICHE = {
     tag: { titel: 'Heute', platzhalter: 'Ziel für heute …', leer: 'Heute noch nichts vorgenommen.' },
@@ -62,7 +62,7 @@
   function zeitraumText(b) {
     const d = new Date();
     if (b === 'tag') return d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-    if (b === 'woche') return `Kalenderwoche ${aktuell.woche().slice(-2)} · ${aktuell.woche().slice(0, 4)}`;
+    if (b === 'woche') return `Kalenderwoche ${aktuell.woche().slice(-2)}`;
     return d.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
   }
   // Wie viel Zeit bleibt (heute mitgezählt), für Woche und Monat
@@ -279,7 +279,7 @@
 
     const heute = db.ziele.filter(laufend).sort((a, b) => (a.erledigt - b.erledigt) || (a.erstellt - b.erstellt));
     const offen = heute.filter((z) => !z.erledigt).length;
-    $('stand').textContent = heute.length ? `${heute.length - offen} von ${heute.length}` : '';
+    $('stand').textContent = heute.length ? `${heute.length - offen} von ${heute.length} erledigt` : '';
     $('stand').classList.toggle('voll', heute.length > 0 && offen === 0);
     $('fort-bar').style.width = heute.length ? `${Math.round(((heute.length - offen) / heute.length) * 100)}%` : '0%';
 
@@ -292,10 +292,17 @@
     $('leer-text').textContent = BEREICHE[bereich].leer;
 
     // Plan-Kopf und Tagesbeginn
-    $('plan').hidden = !plan;
+    const geschafft = heute.length > 0 && offen === 0;
+    $('geschafft').hidden = !geschafft;
+    if (geschafft) {
+      const s = bereich === 'tag' ? serieLaenge() : 0;
+      $('geschafft-titel').textContent = { tag: 'Alles für heute geschafft', woche: 'Die Woche ist geschafft', monat: 'Der Monat ist geschafft' }[bereich];
+      $('geschafft-text').textContent = `${heute.length} ${heute.length === 1 ? 'Ziel' : 'Ziele'} erledigt${s > 1 ? `, ${s} Tage in Folge` : ''}.`;
+    }
+    $('plan').hidden = !plan || geschafft;
     if (plan) {
       if (plan.offen.length) {
-        $('plan-text').textContent = `Plan ab ${fmtUhr(plan.start)} · fertig um ${fmtUhr(plan.ende)} · ${fmtDauer(plan.ende - plan.start)}`;
+        $('plan-text').innerHTML = `<span>Fertig um</span><b>${fmtUhr(plan.ende)}</b><span>ab ${fmtUhr(plan.start)}, ${fmtDauer(plan.ende - plan.start)}</span>`;
       } else {
         $('plan-text').textContent = heute.length ? 'Alles für heute erledigt.' : 'Noch nichts geplant.';
       }
@@ -371,7 +378,7 @@
       ? `<button class="dauer" data-act="dauer" aria-label="Dauer ändern">⏱ ${dauerVon(z)} Min</button>`
       : '';
     const unter = alt
-      ? `<button class="schieben" data-act="holen">${alt === 'morgen' ? '← doch heute' : '→ ' + (bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat')}</button>${alt === 'morgen' && z.uhr ? `<span class="meta">${esc(z.uhr)} Uhr</span>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen: ${esc(z.text)}">✕</button>`
+      ? `<button class="schieben" data-act="holen">${alt === 'morgen' ? '← doch heute' : '→ ' + (bereich === 'tag' ? 'heute' : bereich === 'woche' ? 'diese Woche' : 'diesen Monat')}</button>${alt === true && z.bereich === 'tag' ? `<span class="meta seit">seit ${esc(String(z.periode).slice(8))}.${esc(String(z.periode).slice(5, 7))}.</span>` : ''}${alt === 'morgen' && z.uhr ? `<span class="meta">${esc(z.uhr)} Uhr</span>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen: ${esc(z.text)}">✕</button>`
       : z.erledigt ? '' : `${meta || z.verschoben > 1 ? `<div class="zeit">${meta}${z.verschoben > 1 ? `<span class="oft">${esc(z.verschoben)}× verschoben</span>` : ''}</div>` : ''}${dauerKnopf}<button class="dauer uhr${z.uhr || z.routine ? ' gesetzt' : ''}" data-act="einst" aria-label="Uhrzeit und Wiederholung einstellen">${z.routine ? '🔁' : '⏰'}${z.uhr ? ' ' + esc(z.uhr) : ''}</button>${heuteModus ? `<button class="dauer morgen" data-act="morgen" aria-label="Auf morgen verschieben: ${esc(z.text)}">→ morgen</button>` : ''}<button class="weg klein" data-act="weg" aria-label="Löschen">✕</button>`;
     const klassen = ['punkt', z.erledigt && 'fertig', alt && 'alt', alt === 'morgen' && 'geplant', neuIds.has(z.id) && 'neu', zuletzt === z.id && 'pop'].filter(Boolean).join(' ');
     return `<div class="${klassen}" data-id="${esc(z.id)}">
@@ -408,12 +415,25 @@
     for (const z of zeilen) if (hinzufuegen(z)) n++;
     if (!n) return;
     $('neu').value = '';
+    const ab = $('hinzu').getBoundingClientRect();
     toast(n === 1 ? 'Ziel eingetragen' : `${n} Ziele eingetragen`);
     speichern();
     render();
+    fliegen(ab, [...$('liste').querySelectorAll('.punkt.neu')].pop());
+    schreibt(document.activeElement === $('neu'));
   }
+  // Ein Punkt fliegt dorthin, wo sich etwas getan hat (feinschliff.js); nur, wenn das Ziel zu sehen ist
+  function fliegen(ab, ziel) {
+    const r = ziel && ziel.getBoundingClientRect();
+    if (window.Feinschliff && r && r.height && r.top > 40 && r.bottom < innerHeight) window.Feinschliff.bogen({ getBoundingClientRect: () => ab }, ziel);
+  }
+  // Dauer, Hinweis und „Hinzufügen“ erst beim Schreiben zeigen, damit die Ziele oben stehen
+  function schreibt(an) { document.body.classList.toggle('schreibt', an || !!$('neu').value.trim() || dauerWahl !== null); }
+  $('neu').addEventListener('focus', () => schreibt(true));
+  $('leer-los').addEventListener('click', () => { schreibt(true); $('neu').focus(); });
+  document.addEventListener('click', (e) => { if (e.target.isConnected && !e.target.closest('.eingabe,#dauer-wahl,#leer-los')) schreibt(document.activeElement === $('neu')); });
   $('hinzu').addEventListener('click', neuHinzu);
-  $('neu').addEventListener('input', renderDauerWahl);
+  $('neu').addEventListener('input', () => { schreibt(true); renderDauerWahl(); });
   $('neu').addEventListener('keydown', (e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); neuHinzu(); } });
 
   $('chips').addEventListener('click', (e) => {
@@ -482,8 +502,10 @@
       z.dauer = DAUER_STUFEN.find((s) => s > jetzt) ?? DAUER_STUFEN[0];
     }
     if (navigator.vibrate && act === 'haken') navigator.vibrate(10);
+    const ab = btn.getBoundingClientRect();
     speichern();
     render();
+    if (act === 'haken' && z.erledigt) fliegen(ab, $('stand'));
   }
   $('liste').addEventListener('click', listeKlick);
   $('frueher-liste').addEventListener('click', listeKlick);
@@ -564,7 +586,12 @@
     }
     speichern(); render();
   }
-  $('einst-ok').addEventListener('click', () => { einstSpeichern(); einstSchliessen(); toast('Gespeichert'); });
+  $('einst-ok').addEventListener('click', async () => {
+    if ($('einst-ok').querySelector('.fs-ring')) return;
+    einstSpeichern();
+    await window.Feinschliff?.ring('#einst-ok').haken(150);
+    einstSchliessen(); toast('Gespeichert');
+  });
   $('einst-zu').addEventListener('click', einstSchliessen);
   $('einst').addEventListener('click', (e) => { if (e.target === $('einst')) einstSchliessen(); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !$('einst').hidden) einstSchliessen(); });
