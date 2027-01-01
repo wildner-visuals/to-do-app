@@ -7,9 +7,10 @@
   'use strict';
 
   const KEY = 'ziele.v1';
-  const NEWS_ID = '2026-12-29-design';
+  const NEWS_ID = '2027-01-01-fluessig';
   const NEWS_KEY = 'ziele.news';
   const NEWS = [
+    'Flüssiger: Der Hintergrund läuft beim Scrollen und Tippen weiter, ohne zu stocken.',
     'Aufgeräumt: Deine Ziele stehen jetzt weiter oben. Dauer und Hinweise erscheinen erst, wenn du ins Eingabefeld tippst.',
     'Du siehst groß, wann du heute fertig bist.',
     'Hast du alles geschafft, bekommst du einen schönen Abschluss mit deiner Serie.',
